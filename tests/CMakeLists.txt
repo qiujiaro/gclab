@@ -15,8 +15,8 @@ foreach(t
   set_tests_properties(${t} PROPERTIES TIMEOUT 60 LABELS "cpu_only;module1")
 endforeach()
 
-# Module-2 starter tests intentionally report TODO until their corresponding
-# implementation is completed. Run M1 alone with: ctest -L module1
+# Module-2 algorithm, transport, topology, and bandwidth tests.
+# Run M1 alone with: ctest -L module1
 foreach(t
     test_step5_async
     test_step6_ring
@@ -27,3 +27,13 @@ foreach(t
   add_test(NAME ${t} COMMAND ${t})
   set_tests_properties(${t} PROPERTIES TIMEOUT 60 LABELS "cpu_only;module2")
 endforeach()
+
+find_package(Python3 3.10 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+  add_test(
+    NAME test_m2_analysis
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/analysis/test_analysis.py)
+  set_tests_properties(test_m2_analysis PROPERTIES
+    TIMEOUT 30
+    LABELS "cpu_only;module2")
+endif()

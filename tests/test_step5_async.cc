@@ -15,11 +15,12 @@ using namespace gclab::sim;
 
 namespace {
 
-WorldConfig cfg(int nranks = 2) {
+WorldConfig cfg(int nranks = 2,
+                std::chrono::milliseconds recv_timeout = 2000ms) {
   WorldConfig config;
   config.nranks = nranks;
   config.link = {5.0, 10.0};
-  config.recv_timeout = 200ms;
+  config.recv_timeout = recv_timeout;
   return config;
 }
 
@@ -187,7 +188,9 @@ TEST(async_receive_size_mismatch_fails) {
 }
 
 TEST(async_tag_mismatch_times_out_bounded) {
-  World world(cfg());
+  // Keep the intentional deadlock test fast; successful communication tests
+  // use a wider timeout so sanitizer scheduling cannot create false failures.
+  World world(cfg(2, 200ms));
   const auto start = std::chrono::steady_clock::now();
   bool failed = false;
   try {

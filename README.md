@@ -13,7 +13,7 @@ prepared scripts. Every result is labelled `SIMULATED` or `MEASURED`.
 | Module | Topic | State |
 |---|---|---|
 | M1 | Rank runtime, Transport, α-β model, Broadcast/Reduce | in progress |
-| M2 | Ring/Tree AllReduce, AllGather, ReduceScatter, chunk pipelining, topology simulation, algbw/busbw | in progress |
+| M2 | Ring/Tree AllReduce, AllGather, ReduceScatter, chunk pipelining, topology simulation, algbw/busbw | complete |
 | M3 | CUDA fundamentals: memory transfers, P2P, streams/events, topology probing | planned |
 | M4 | CUDA P2P transport, reduction kernel, ring AllReduce, NCCL comparison | planned |
 | M5 | NCCL internals: initialization, topology, channels, algorithms/protocols, transports | planned |
@@ -33,9 +33,13 @@ No hardware results yet.
 cmake -S . -B build && cmake --build build -j
 ctest --test-dir build --output-on-failure
 ./build/bench/sim_rooted_bench --ranks 2,4,8 > m1_sim.csv
+mkdir -p results/m2
+./build/bench/sim_allreduce_bench > results/m2/sim_allreduce.csv
+python3 analysis/plot_allreduce.py results/m2/sim_allreduce.csv
 ```
 
-Requirements: C++17 compiler, CMake ≥ 3.20. No third-party dependencies.
+Requirements: C++17 compiler, CMake ≥ 3.20, and Python ≥ 3.10 for analysis. No third-party
+dependencies.
 
 ## Layout
 

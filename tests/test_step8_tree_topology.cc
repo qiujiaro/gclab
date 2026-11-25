@@ -22,7 +22,11 @@ WorldConfig cfg(int nranks) {
   WorldConfig config;
   config.nranks = nranks;
   config.link = {5.0, 10.0};
-  config.recv_timeout = 2000ms;
+  // This file exhaustively launches worlds up to 16 ranks. ThreadSanitizer can
+  // delay one rank by more than the production-like 2 s default even when the
+  // collective is making progress; CTest's 60 s timeout remains the hard hang
+  // bound for the test process.
+  config.recv_timeout = 10000ms;
   return config;
 }
 

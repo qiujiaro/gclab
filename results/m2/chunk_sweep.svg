@@ -1,0 +1,292 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1020" height="1234" viewBox="0 0 1020 1234">
+<style>
+text{font-family:system-ui,sans-serif;fill:#111827}
+.title{font-size:20px;font-weight:700}.subtitle{font-size:12px;fill:#b91c1c}
+.panel-title{font-size:13px;font-weight:600}.tick{font-size:10px;fill:#4b5563}
+.label{font-size:11px;fill:#374151}.axis{stroke:#111827;stroke-width:1}
+.grid{stroke:#e5e7eb;stroke-width:1}
+</style>
+<rect width="100%" height="100%" fill="white"/>
+<text x="510.00" y="27" class="title" text-anchor="middle">M2 AllReduce chunk-size sweep</text>
+<text x="510.00" y="48" class="subtitle" text-anchor="middle">SIMULATED — alpha-beta/topology model, not hardware measurements</text>
+<text x="170.00" y="92.00" class="panel-title" text-anchor="middle">nvlink_mesh, p=2, 4194304 B</text>
+<line x1="58.00" y1="304.00" x2="324.00" y2="304.00" class="axis"/>
+<line x1="58.00" y1="110.00" x2="58.00" y2="304.00" class="axis"/>
+<line x1="58.00" y1="110.00" x2="58.00" y2="304.00" class="grid"/>
+<text x="58.00" y="321.00" class="tick" text-anchor="middle">4.096K</text>
+<line x1="58.00" y1="304.00" x2="324.00" y2="304.00" class="grid"/>
+<text x="51.00" y="308.00" class="tick" text-anchor="end">31.962</text>
+<line x1="191.00" y1="110.00" x2="191.00" y2="304.00" class="grid"/>
+<text x="191.00" y="321.00" class="tick" text-anchor="middle">16.384K</text>
+<line x1="58.00" y1="207.00" x2="324.00" y2="207.00" class="grid"/>
+<text x="51.00" y="211.00" class="tick" text-anchor="end">259.441</text>
+<line x1="324.00" y1="110.00" x2="324.00" y2="304.00" class="grid"/>
+<text x="324.00" y="321.00" class="tick" text-anchor="middle">65.536K</text>
+<line x1="58.00" y1="110.00" x2="324.00" y2="110.00" class="grid"/>
+<text x="51.00" y="114.00" class="tick" text-anchor="end">2.10592K</text>
+<polyline points="58.00,110.00 324.00,222.43" fill="none" stroke="#059669" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="58.00" cy="110.00" r="2.5" fill="#059669"/>
+<circle cx="324.00" cy="222.43" r="2.5" fill="#059669"/>
+<polyline points="58.00,304.00 324.00,304.00" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="58.00" cy="304.00" r="2.5" fill="#2563eb"/>
+<circle cx="324.00" cy="304.00" r="2.5" fill="#2563eb"/>
+<text x="191.00" y="345.00" class="label" text-anchor="middle">chunk bytes</text>
+<text x="13.00" y="207.00" class="label" text-anchor="middle" transform="rotate(-90 13.00 207.00)">latency (us)</text>
+<text x="510.00" y="92.00" class="panel-title" text-anchor="middle">nvlink_mesh, p=2, 4194304 B</text>
+<line x1="398.00" y1="304.00" x2="664.00" y2="304.00" class="axis"/>
+<line x1="398.00" y1="110.00" x2="398.00" y2="304.00" class="axis"/>
+<line x1="398.00" y1="110.00" x2="398.00" y2="304.00" class="grid"/>
+<text x="398.00" y="321.00" class="tick" text-anchor="middle">4.096K</text>
+<line x1="398.00" y1="304.00" x2="664.00" y2="304.00" class="grid"/>
+<text x="391.00" y="308.00" class="tick" text-anchor="end">1.99167</text>
+<line x1="531.00" y1="110.00" x2="531.00" y2="304.00" class="grid"/>
+<text x="531.00" y="321.00" class="tick" text-anchor="middle">16.384K</text>
+<line x1="398.00" y1="207.00" x2="664.00" y2="207.00" class="grid"/>
+<text x="391.00" y="211.00" class="tick" text-anchor="end">16.1667</text>
+<line x1="664.00" y1="110.00" x2="664.00" y2="304.00" class="grid"/>
+<text x="664.00" y="321.00" class="tick" text-anchor="middle">65.536K</text>
+<line x1="398.00" y1="110.00" x2="664.00" y2="110.00" class="grid"/>
+<text x="391.00" y="114.00" class="tick" text-anchor="end">131.228</text>
+<polyline points="398.00,304.00 664.00,191.57" fill="none" stroke="#059669" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="398.00" cy="304.00" r="2.5" fill="#059669"/>
+<circle cx="664.00" cy="191.57" r="2.5" fill="#059669"/>
+<polyline points="398.00,110.00 664.00,110.00" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="398.00" cy="110.00" r="2.5" fill="#2563eb"/>
+<circle cx="664.00" cy="110.00" r="2.5" fill="#2563eb"/>
+<text x="531.00" y="345.00" class="label" text-anchor="middle">chunk bytes</text>
+<text x="353.00" y="207.00" class="label" text-anchor="middle" transform="rotate(-90 353.00 207.00)">busbw (GB/s)</text>
+<text x="850.00" y="92.00" class="panel-title" text-anchor="middle">nvlink_mesh, p=4, 4194304 B</text>
+<line x1="738.00" y1="304.00" x2="1004.00" y2="304.00" class="axis"/>
+<line x1="738.00" y1="110.00" x2="738.00" y2="304.00" class="axis"/>
+<line x1="738.00" y1="110.00" x2="738.00" y2="304.00" class="grid"/>
+<text x="738.00" y="321.00" class="tick" text-anchor="middle">4.096K</text>
+<line x1="738.00" y1="304.00" x2="1004.00" y2="304.00" class="grid"/>
+<text x="731.00" y="308.00" class="tick" text-anchor="end">53.943</text>
+<line x1="871.00" y1="110.00" x2="871.00" y2="304.00" class="grid"/>
+<text x="871.00" y="321.00" class="tick" text-anchor="middle">16.384K</text>
+<line x1="738.00" y1="207.00" x2="1004.00" y2="207.00" class="grid"/>
+<text x="731.00" y="211.00" class="tick" text-anchor="end">478.235</text>
+<line x1="1004.00" y1="110.00" x2="1004.00" y2="304.00" class="grid"/>
+<text x="1004.00" y="321.00" class="tick" text-anchor="middle">65.536K</text>
+<line x1="738.00" y1="110.00" x2="1004.00" y2="110.00" class="grid"/>
+<text x="731.00" y="114.00" class="tick" text-anchor="end">4.23981K</text>
+<polyline points="738.00,110.00 1004.00,214.96" fill="none" stroke="#059669" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="738.00" cy="110.00" r="2.5" fill="#059669"/>
+<circle cx="1004.00" cy="214.96" r="2.5" fill="#059669"/>
+<polyline points="738.00,304.00 1004.00,304.00" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="738.00" cy="304.00" r="2.5" fill="#2563eb"/>
+<circle cx="1004.00" cy="304.00" r="2.5" fill="#2563eb"/>
+<text x="871.00" y="345.00" class="label" text-anchor="middle">chunk bytes</text>
+<text x="693.00" y="207.00" class="label" text-anchor="middle" transform="rotate(-90 693.00 207.00)">latency (us)</text>
+<text x="170.00" y="372.00" class="panel-title" text-anchor="middle">nvlink_mesh, p=4, 4194304 B</text>
+<line x1="58.00" y1="584.00" x2="324.00" y2="584.00" class="axis"/>
+<line x1="58.00" y1="390.00" x2="58.00" y2="584.00" class="axis"/>
+<line x1="58.00" y1="390.00" x2="58.00" y2="584.00" class="grid"/>
+<text x="58.00" y="601.00" class="tick" text-anchor="middle">4.096K</text>
+<line x1="58.00" y1="584.00" x2="324.00" y2="584.00" class="grid"/>
+<text x="51.00" y="588.00" class="tick" text-anchor="end">1.4839</text>
+<line x1="191.00" y1="390.00" x2="191.00" y2="584.00" class="grid"/>
+<text x="191.00" y="601.00" class="tick" text-anchor="middle">16.384K</text>
+<line x1="58.00" y1="487.00" x2="324.00" y2="487.00" class="grid"/>
+<text x="51.00" y="491.00" class="tick" text-anchor="end">13.1556</text>
+<line x1="324.00" y1="390.00" x2="324.00" y2="584.00" class="grid"/>
+<text x="324.00" y="601.00" class="tick" text-anchor="middle">65.536K</text>
+<line x1="58.00" y1="390.00" x2="324.00" y2="390.00" class="grid"/>
+<text x="51.00" y="394.00" class="tick" text-anchor="end">116.631</text>
+<polyline points="58.00,584.00 324.00,479.04" fill="none" stroke="#059669" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="58.00" cy="584.00" r="2.5" fill="#059669"/>
+<circle cx="324.00" cy="479.04" r="2.5" fill="#059669"/>
+<polyline points="58.00,390.00 324.00,390.00" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="58.00" cy="390.00" r="2.5" fill="#2563eb"/>
+<circle cx="324.00" cy="390.00" r="2.5" fill="#2563eb"/>
+<text x="191.00" y="625.00" class="label" text-anchor="middle">chunk bytes</text>
+<text x="13.00" y="487.00" class="label" text-anchor="middle" transform="rotate(-90 13.00 487.00)">busbw (GB/s)</text>
+<text x="510.00" y="372.00" class="panel-title" text-anchor="middle">nvlink_mesh, p=8, 4194304 B</text>
+<line x1="398.00" y1="584.00" x2="664.00" y2="584.00" class="axis"/>
+<line x1="398.00" y1="390.00" x2="398.00" y2="584.00" class="axis"/>
+<line x1="398.00" y1="390.00" x2="398.00" y2="584.00" class="grid"/>
+<text x="398.00" y="601.00" class="tick" text-anchor="middle">4.096K</text>
+<line x1="398.00" y1="584.00" x2="664.00" y2="584.00" class="grid"/>
+<text x="391.00" y="588.00" class="tick" text-anchor="end">76.9335</text>
+<line x1="531.00" y1="390.00" x2="531.00" y2="584.00" class="grid"/>
+<text x="531.00" y="601.00" class="tick" text-anchor="middle">16.384K</text>
+<line x1="398.00" y1="487.00" x2="664.00" y2="487.00" class="grid"/>
+<text x="391.00" y="491.00" class="tick" text-anchor="end">804.834</text>
+<line x1="664.00" y1="390.00" x2="664.00" y2="584.00" class="grid"/>
+<text x="664.00" y="601.00" class="tick" text-anchor="middle">65.536K</text>
+<line x1="398.00" y1="390.00" x2="664.00" y2="390.00" class="grid"/>
+<text x="391.00" y="394.00" class="tick" text-anchor="end">8.4197K</text>
+<polyline points="398.00,390.00 664.00,490.49" fill="none" stroke="#059669" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="398.00" cy="390.00" r="2.5" fill="#059669"/>
+<circle cx="664.00" cy="490.49" r="2.5" fill="#059669"/>
+<polyline points="398.00,584.00 664.00,584.00" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="398.00" cy="584.00" r="2.5" fill="#2563eb"/>
+<circle cx="664.00" cy="584.00" r="2.5" fill="#2563eb"/>
+<text x="531.00" y="625.00" class="label" text-anchor="middle">chunk bytes</text>
+<text x="353.00" y="487.00" class="label" text-anchor="middle" transform="rotate(-90 353.00 487.00)">latency (us)</text>
+<text x="850.00" y="372.00" class="panel-title" text-anchor="middle">nvlink_mesh, p=8, 4194304 B</text>
+<line x1="738.00" y1="584.00" x2="1004.00" y2="584.00" class="axis"/>
+<line x1="738.00" y1="390.00" x2="738.00" y2="584.00" class="axis"/>
+<line x1="738.00" y1="390.00" x2="738.00" y2="584.00" class="grid"/>
+<text x="738.00" y="601.00" class="tick" text-anchor="middle">4.096K</text>
+<line x1="738.00" y1="584.00" x2="1004.00" y2="584.00" class="grid"/>
+<text x="731.00" y="588.00" class="tick" text-anchor="end">0.871769</text>
+<line x1="871.00" y1="390.00" x2="871.00" y2="584.00" class="grid"/>
+<text x="871.00" y="601.00" class="tick" text-anchor="middle">16.384K</text>
+<line x1="738.00" y1="487.00" x2="1004.00" y2="487.00" class="grid"/>
+<text x="731.00" y="491.00" class="tick" text-anchor="end">9.11994</text>
+<line x1="1004.00" y1="390.00" x2="1004.00" y2="584.00" class="grid"/>
+<text x="1004.00" y="601.00" class="tick" text-anchor="middle">65.536K</text>
+<line x1="738.00" y1="390.00" x2="1004.00" y2="390.00" class="grid"/>
+<text x="731.00" y="394.00" class="tick" text-anchor="end">95.4074</text>
+<polyline points="738.00,584.00 1004.00,483.51" fill="none" stroke="#059669" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="738.00" cy="584.00" r="2.5" fill="#059669"/>
+<circle cx="1004.00" cy="483.51" r="2.5" fill="#059669"/>
+<polyline points="738.00,390.00 1004.00,390.00" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="738.00" cy="390.00" r="2.5" fill="#2563eb"/>
+<circle cx="1004.00" cy="390.00" r="2.5" fill="#2563eb"/>
+<text x="871.00" y="625.00" class="label" text-anchor="middle">chunk bytes</text>
+<text x="693.00" y="487.00" class="label" text-anchor="middle" transform="rotate(-90 693.00 487.00)">busbw (GB/s)</text>
+<text x="170.00" y="652.00" class="panel-title" text-anchor="middle">pcie_switch, p=2, 4194304 B</text>
+<line x1="58.00" y1="864.00" x2="324.00" y2="864.00" class="axis"/>
+<line x1="58.00" y1="670.00" x2="58.00" y2="864.00" class="axis"/>
+<line x1="58.00" y1="670.00" x2="58.00" y2="864.00" class="grid"/>
+<text x="58.00" y="881.00" class="tick" text-anchor="middle">4.096K</text>
+<line x1="58.00" y1="864.00" x2="324.00" y2="864.00" class="grid"/>
+<text x="51.00" y="868.00" class="tick" text-anchor="end">532.288</text>
+<line x1="191.00" y1="670.00" x2="191.00" y2="864.00" class="grid"/>
+<text x="191.00" y="881.00" class="tick" text-anchor="middle">16.384K</text>
+<line x1="58.00" y1="767.00" x2="324.00" y2="767.00" class="grid"/>
+<text x="51.00" y="771.00" class="tick" text-anchor="end">1.5689K</text>
+<line x1="324.00" y1="670.00" x2="324.00" y2="864.00" class="grid"/>
+<text x="324.00" y="881.00" class="tick" text-anchor="middle">65.536K</text>
+<line x1="58.00" y1="670.00" x2="324.00" y2="670.00" class="grid"/>
+<text x="51.00" y="674.00" class="tick" text-anchor="end">4.62429K</text>
+<polyline points="58.00,670.00 324.00,829.22" fill="none" stroke="#059669" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="58.00" cy="670.00" r="2.5" fill="#059669"/>
+<circle cx="324.00" cy="829.22" r="2.5" fill="#059669"/>
+<polyline points="58.00,864.00 324.00,864.00" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="58.00" cy="864.00" r="2.5" fill="#2563eb"/>
+<circle cx="324.00" cy="864.00" r="2.5" fill="#2563eb"/>
+<text x="191.00" y="905.00" class="label" text-anchor="middle">chunk bytes</text>
+<text x="13.00" y="767.00" class="label" text-anchor="middle" transform="rotate(-90 13.00 767.00)">latency (us)</text>
+<text x="510.00" y="652.00" class="panel-title" text-anchor="middle">pcie_switch, p=2, 4194304 B</text>
+<line x1="398.00" y1="864.00" x2="664.00" y2="864.00" class="axis"/>
+<line x1="398.00" y1="670.00" x2="398.00" y2="864.00" class="axis"/>
+<line x1="398.00" y1="670.00" x2="398.00" y2="864.00" class="grid"/>
+<text x="398.00" y="881.00" class="tick" text-anchor="middle">4.096K</text>
+<line x1="398.00" y1="864.00" x2="664.00" y2="864.00" class="grid"/>
+<text x="391.00" y="868.00" class="tick" text-anchor="end">0.907016</text>
+<line x1="531.00" y1="670.00" x2="531.00" y2="864.00" class="grid"/>
+<text x="531.00" y="881.00" class="tick" text-anchor="middle">16.384K</text>
+<line x1="398.00" y1="767.00" x2="664.00" y2="767.00" class="grid"/>
+<text x="391.00" y="771.00" class="tick" text-anchor="end">2.6734</text>
+<line x1="664.00" y1="670.00" x2="664.00" y2="864.00" class="grid"/>
+<text x="664.00" y="881.00" class="tick" text-anchor="middle">65.536K</text>
+<line x1="398.00" y1="670.00" x2="664.00" y2="670.00" class="grid"/>
+<text x="391.00" y="674.00" class="tick" text-anchor="end">7.87976</text>
+<polyline points="398.00,864.00 664.00,704.78" fill="none" stroke="#059669" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="398.00" cy="864.00" r="2.5" fill="#059669"/>
+<circle cx="664.00" cy="704.78" r="2.5" fill="#059669"/>
+<polyline points="398.00,670.00 664.00,670.00" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="398.00" cy="670.00" r="2.5" fill="#2563eb"/>
+<circle cx="664.00" cy="670.00" r="2.5" fill="#2563eb"/>
+<text x="531.00" y="905.00" class="label" text-anchor="middle">chunk bytes</text>
+<text x="353.00" y="767.00" class="label" text-anchor="middle" transform="rotate(-90 353.00 767.00)">busbw (GB/s)</text>
+<text x="850.00" y="652.00" class="panel-title" text-anchor="middle">pcie_switch, p=4, 4194304 B</text>
+<line x1="738.00" y1="864.00" x2="1004.00" y2="864.00" class="axis"/>
+<line x1="738.00" y1="670.00" x2="738.00" y2="864.00" class="axis"/>
+<line x1="738.00" y1="670.00" x2="738.00" y2="864.00" class="grid"/>
+<text x="738.00" y="881.00" class="tick" text-anchor="middle">4.096K</text>
+<line x1="738.00" y1="864.00" x2="1004.00" y2="864.00" class="grid"/>
+<text x="731.00" y="868.00" class="tick" text-anchor="end">1.57686K</text>
+<line x1="871.00" y1="670.00" x2="871.00" y2="864.00" class="grid"/>
+<text x="871.00" y="881.00" class="tick" text-anchor="middle">16.384K</text>
+<line x1="738.00" y1="767.00" x2="1004.00" y2="767.00" class="grid"/>
+<text x="731.00" y="771.00" class="tick" text-anchor="end">4.14343K</text>
+<line x1="1004.00" y1="670.00" x2="1004.00" y2="864.00" class="grid"/>
+<text x="1004.00" y="881.00" class="tick" text-anchor="middle">65.536K</text>
+<line x1="738.00" y1="670.00" x2="1004.00" y2="670.00" class="grid"/>
+<text x="731.00" y="674.00" class="tick" text-anchor="end">10.8874K</text>
+<polyline points="738.00,670.00 1004.00,834.36" fill="none" stroke="#059669" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="738.00" cy="670.00" r="2.5" fill="#059669"/>
+<circle cx="1004.00" cy="834.36" r="2.5" fill="#059669"/>
+<polyline points="738.00,863.75 1004.00,864.00" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="738.00" cy="863.75" r="2.5" fill="#2563eb"/>
+<circle cx="1004.00" cy="864.00" r="2.5" fill="#2563eb"/>
+<text x="871.00" y="905.00" class="label" text-anchor="middle">chunk bytes</text>
+<text x="693.00" y="767.00" class="label" text-anchor="middle" transform="rotate(-90 693.00 767.00)">latency (us)</text>
+<text x="170.00" y="932.00" class="panel-title" text-anchor="middle">pcie_switch, p=4, 4194304 B</text>
+<line x1="58.00" y1="1144.00" x2="324.00" y2="1144.00" class="axis"/>
+<line x1="58.00" y1="950.00" x2="58.00" y2="1144.00" class="axis"/>
+<line x1="58.00" y1="950.00" x2="58.00" y2="1144.00" class="grid"/>
+<text x="58.00" y="1161.00" class="tick" text-anchor="middle">4.096K</text>
+<line x1="58.00" y1="1144.00" x2="324.00" y2="1144.00" class="grid"/>
+<text x="51.00" y="1148.00" class="tick" text-anchor="end">0.577865</text>
+<line x1="191.00" y1="950.00" x2="191.00" y2="1144.00" class="grid"/>
+<text x="191.00" y="1161.00" class="tick" text-anchor="middle">16.384K</text>
+<line x1="58.00" y1="1047.00" x2="324.00" y2="1047.00" class="grid"/>
+<text x="51.00" y="1051.00" class="tick" text-anchor="end">1.51842</text>
+<line x1="324.00" y1="950.00" x2="324.00" y2="1144.00" class="grid"/>
+<text x="324.00" y="1161.00" class="tick" text-anchor="middle">65.536K</text>
+<line x1="58.00" y1="950.00" x2="324.00" y2="950.00" class="grid"/>
+<text x="51.00" y="954.00" class="tick" text-anchor="end">3.98985</text>
+<polyline points="58.00,1144.00 324.00,979.64" fill="none" stroke="#059669" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="58.00" cy="1144.00" r="2.5" fill="#059669"/>
+<circle cx="324.00" cy="979.64" r="2.5" fill="#059669"/>
+<polyline points="58.00,950.25 324.00,950.00" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="58.00" cy="950.25" r="2.5" fill="#2563eb"/>
+<circle cx="324.00" cy="950.00" r="2.5" fill="#2563eb"/>
+<text x="191.00" y="1185.00" class="label" text-anchor="middle">chunk bytes</text>
+<text x="13.00" y="1047.00" class="label" text-anchor="middle" transform="rotate(-90 13.00 1047.00)">busbw (GB/s)</text>
+<text x="510.00" y="932.00" class="panel-title" text-anchor="middle">pcie_switch, p=8, 4194304 B</text>
+<line x1="398.00" y1="1144.00" x2="664.00" y2="1144.00" class="axis"/>
+<line x1="398.00" y1="950.00" x2="398.00" y2="1144.00" class="axis"/>
+<line x1="398.00" y1="950.00" x2="398.00" y2="1144.00" class="grid"/>
+<text x="398.00" y="1161.00" class="tick" text-anchor="middle">4.096K</text>
+<line x1="398.00" y1="1144.00" x2="664.00" y2="1144.00" class="grid"/>
+<text x="391.00" y="1148.00" class="tick" text-anchor="end">3.67402K</text>
+<line x1="531.00" y1="950.00" x2="531.00" y2="1144.00" class="grid"/>
+<text x="531.00" y="1161.00" class="tick" text-anchor="middle">16.384K</text>
+<line x1="398.00" y1="1047.00" x2="664.00" y2="1047.00" class="grid"/>
+<text x="391.00" y="1051.00" class="tick" text-anchor="end">8.49246K</text>
+<line x1="664.00" y1="950.00" x2="664.00" y2="1144.00" class="grid"/>
+<text x="664.00" y="1161.00" class="tick" text-anchor="middle">65.536K</text>
+<line x1="398.00" y1="950.00" x2="664.00" y2="950.00" class="grid"/>
+<text x="391.00" y="954.00" class="tick" text-anchor="end">19.6303K</text>
+<polyline points="398.00,950.00 664.00,1120.39" fill="none" stroke="#059669" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="398.00" cy="950.00" r="2.5" fill="#059669"/>
+<circle cx="664.00" cy="1120.39" r="2.5" fill="#059669"/>
+<polyline points="398.00,1143.82 664.00,1144.00" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="398.00" cy="1143.82" r="2.5" fill="#2563eb"/>
+<circle cx="664.00" cy="1144.00" r="2.5" fill="#2563eb"/>
+<text x="531.00" y="1185.00" class="label" text-anchor="middle">chunk bytes</text>
+<text x="353.00" y="1047.00" class="label" text-anchor="middle" transform="rotate(-90 353.00 1047.00)">latency (us)</text>
+<text x="850.00" y="932.00" class="panel-title" text-anchor="middle">pcie_switch, p=8, 4194304 B</text>
+<line x1="738.00" y1="1144.00" x2="1004.00" y2="1144.00" class="axis"/>
+<line x1="738.00" y1="950.00" x2="738.00" y2="1144.00" class="axis"/>
+<line x1="738.00" y1="950.00" x2="738.00" y2="1144.00" class="grid"/>
+<text x="738.00" y="1161.00" class="tick" text-anchor="middle">4.096K</text>
+<line x1="738.00" y1="1144.00" x2="1004.00" y2="1144.00" class="grid"/>
+<text x="731.00" y="1148.00" class="tick" text-anchor="end">0.373914</text>
+<line x1="871.00" y1="950.00" x2="871.00" y2="1144.00" class="grid"/>
+<text x="871.00" y="1161.00" class="tick" text-anchor="middle">16.384K</text>
+<line x1="738.00" y1="1047.00" x2="1004.00" y2="1047.00" class="grid"/>
+<text x="731.00" y="1051.00" class="tick" text-anchor="end">0.8643</text>
+<line x1="1004.00" y1="950.00" x2="1004.00" y2="1144.00" class="grid"/>
+<text x="1004.00" y="1161.00" class="tick" text-anchor="middle">65.536K</text>
+<line x1="738.00" y1="950.00" x2="1004.00" y2="950.00" class="grid"/>
+<text x="731.00" y="954.00" class="tick" text-anchor="end">1.99782</text>
+<polyline points="738.00,1144.00 1004.00,973.61" fill="none" stroke="#059669" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="738.00" cy="1144.00" r="2.5" fill="#059669"/>
+<circle cx="1004.00" cy="973.61" r="2.5" fill="#059669"/>
+<polyline points="738.00,950.18 1004.00,950.00" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="738.00" cy="950.18" r="2.5" fill="#2563eb"/>
+<circle cx="1004.00" cy="950.00" r="2.5" fill="#2563eb"/>
+<text x="871.00" y="1185.00" class="label" text-anchor="middle">chunk bytes</text>
+<text x="693.00" y="1047.00" class="label" text-anchor="middle" transform="rotate(-90 693.00 1047.00)">busbw (GB/s)</text>
+<line x1="390.00" y1="1216.00" x2="410.00" y2="1216.00" stroke="#059669" stroke-width="3"/>
+<text x="416.00" y="1220.00" class="label">double_tree</text>
+<line x1="510.00" y1="1216.00" x2="530.00" y2="1216.00" stroke="#2563eb" stroke-width="3"/>
+<text x="536.00" y="1220.00" class="label">ring</text>
+</svg>

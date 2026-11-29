@@ -16,8 +16,10 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PATH=/usr/local/cuda/bin:${PATH} \
     LD_LIBRARY_PATH=/usr/local/cuda/lib64:${LD_LIBRARY_PATH}
 
+# NVIDIA CUDA images hold preinstalled CUDA/NCCL packages. We deliberately
+# replace NCCL with the exact project-pinned version below.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
+    && apt-get install -y --allow-change-held-packages --no-install-recommends \
        build-essential \
        ca-certificates \
        cmake \

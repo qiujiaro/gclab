@@ -1,0 +1,9 @@
+.git
+.venv
+build*
+results
+third_party
+__pycache__
+*.pyc
+*.nsys-rep
+.DS_Store

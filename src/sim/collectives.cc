@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "gclab/common/error.h"
+#include "gclab/common/ring_schedule.h"
 
 namespace gclab::sim {
 
@@ -263,16 +264,13 @@ void reduce_scatter_ring(Transport& tp, const float* sendbuf, float* recvbuf,
   std::vector<float> working(count);
   std::memcpy(working.data(), sendbuf, count * sizeof(float));
 
-  const int left = (rank - 1 + p) % p;
-  const int right = (rank + 1) % p;
-  for (int step = 0; step < p - 1; ++step) {
-    // This rotation leaves reduced block r on rank r after p-1 steps.
-    const int send_block_rank = (rank - step - 1 + p) % p;
-    const int recv_block_rank = (rank - step - 2 + p) % p;
-    const BlockRange send_block = block_for_rank(count, p, send_block_rank);
-    const BlockRange recv_block = block_for_rank(count, p, recv_block_rank);
+  const std::vector<RingStep> schedule = make_ring_allreduce_schedule(p, rank);
+  for (const RingStep& ring_step : schedule) {
+    if (ring_step.phase != RingPhase::ReduceScatter) continue;
+    const BlockRange send_block = block_for_rank(count, p, ring_step.send_block);
+    const BlockRange recv_block = block_for_rank(count, p, ring_step.recv_block);
     std::vector<float> scratch(recv_block.count);
-    const int tag = tags::kReduceScatterRing + step;
+    const int tag = tags::kReduceScatterRing + ring_step.step;
 
     const std::vector<ElementChunk> recv_chunks =
         element_chunks(recv_block.count, chunk_bytes);
@@ -283,13 +281,15 @@ void reduce_scatter_ring(Transport& tp, const float* sendbuf, float* recvbuf,
 
     for (const ElementChunk& chunk : recv_chunks) {
       void* ptr = chunk.count == 0 ? nullptr : scratch.data() + chunk.offset;
-      requests.push_back(tp.irecv(left, ptr, chunk.count * sizeof(float), tag));
+      requests.push_back(
+          tp.irecv(ring_step.recv_peer, ptr, chunk.count * sizeof(float), tag));
     }
     for (const ElementChunk& chunk : send_chunks) {
       const void* ptr = chunk.count == 0
                             ? nullptr
                             : working.data() + send_block.offset + chunk.offset;
-      requests.push_back(tp.isend(right, ptr, chunk.count * sizeof(float), tag));
+      requests.push_back(
+          tp.isend(ring_step.send_peer, ptr, chunk.count * sizeof(float), tag));
     }
     tp.wait_all(requests);
 
@@ -328,14 +328,12 @@ void allgather_ring(Transport& tp, const float* sendbuf, float* recvbuf,
                  local_block.count * sizeof(float));
   }
 
-  const int left = (rank - 1 + p) % p;
-  const int right = (rank + 1) % p;
-  for (int step = 0; step < p - 1; ++step) {
-    const int send_block_rank = (rank - step + p) % p;
-    const int recv_block_rank = (rank - step - 1 + p) % p;
-    const BlockRange send_block = block_for_rank(count, p, send_block_rank);
-    const BlockRange recv_block = block_for_rank(count, p, recv_block_rank);
-    const int tag = tags::kAllGatherRing + step;
+  const std::vector<RingStep> schedule = make_ring_allreduce_schedule(p, rank);
+  for (const RingStep& ring_step : schedule) {
+    if (ring_step.phase != RingPhase::AllGather) continue;
+    const BlockRange send_block = block_for_rank(count, p, ring_step.send_block);
+    const BlockRange recv_block = block_for_rank(count, p, ring_step.recv_block);
+    const int tag = tags::kAllGatherRing + ring_step.step;
 
     const std::vector<ElementChunk> recv_chunks =
         element_chunks(recv_block.count, chunk_bytes);
@@ -348,13 +346,15 @@ void allgather_ring(Transport& tp, const float* sendbuf, float* recvbuf,
       void* ptr = chunk.count == 0
                       ? nullptr
                       : recvbuf + recv_block.offset + chunk.offset;
-      requests.push_back(tp.irecv(left, ptr, chunk.count * sizeof(float), tag));
+      requests.push_back(
+          tp.irecv(ring_step.recv_peer, ptr, chunk.count * sizeof(float), tag));
     }
     for (const ElementChunk& chunk : send_chunks) {
       const void* ptr = chunk.count == 0
                             ? nullptr
                             : recvbuf + send_block.offset + chunk.offset;
-      requests.push_back(tp.isend(right, ptr, chunk.count * sizeof(float), tag));
+      requests.push_back(
+          tp.isend(ring_step.send_peer, ptr, chunk.count * sizeof(float), tag));
     }
     tp.wait_all(requests);
   }

@@ -28,6 +28,13 @@ foreach(t
   set_tests_properties(${t} PROPERTIES TIMEOUT 60 LABELS "cpu_only;module2")
 endforeach()
 
+add_executable(test_step9_ring_schedule test_step9_ring_schedule.cc)
+target_link_libraries(test_step9_ring_schedule PRIVATE testlib_main)
+add_test(NAME test_step9_ring_schedule COMMAND test_step9_ring_schedule)
+set_tests_properties(test_step9_ring_schedule PROPERTIES
+  TIMEOUT 60
+  LABELS "cpu_only;module4")
+
 find_package(Python3 3.10 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
   add_test(
@@ -36,4 +43,8 @@ if(Python3_Interpreter_FOUND)
   set_tests_properties(test_m2_analysis PROPERTIES
     TIMEOUT 30
     LABELS "cpu_only;module2")
+endif()
+
+if(GCLAB_ENABLE_CUDA)
+  add_subdirectory(gpu)
 endif()

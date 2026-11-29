@@ -19,3 +19,7 @@ if(GCLAB_BUILD_TESTS)
     LABELS "cpu_only;module2"
     PASS_REGULAR_EXPRESSION "SIMULATED,allreduce")
 endif()
+
+if(GCLAB_ENABLE_CUDA)
+  add_subdirectory(cuda)
+endif()

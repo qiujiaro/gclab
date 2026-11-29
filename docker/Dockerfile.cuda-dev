@@ -1,0 +1,50 @@
+# syntax=docker/dockerfile:1.7
+# Reproducible x86_64 CUDA build environment for Apple-Silicon cross builds
+# and Linux NVIDIA GPU hosts. CUDA 12.9 matches the pinned NCCL 2.32.6 package.
+
+ARG CUDA_BASE_IMAGE=nvidia/cuda:12.9.1-devel-ubuntu24.04
+FROM ${CUDA_BASE_IMAGE} AS toolchain
+
+ARG NCCL_VERSION=2.32.6-1+cuda12.9
+
+LABEL org.opencontainers.image.title="gclab CUDA development environment" \
+      org.opencontainers.image.description="CUDA 12.9, NCCL 2.32.6, CMake and Ninja for gclab M3/M4"
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    CMAKE_GENERATOR=Ninja \
+    CUDA_HOME=/usr/local/cuda \
+    PATH=/usr/local/cuda/bin:${PATH} \
+    LD_LIBRARY_PATH=/usr/local/cuda/lib64:${LD_LIBRARY_PATH}
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       build-essential \
+       ca-certificates \
+       cmake \
+       git \
+       hwloc \
+       jq \
+       libnccl2="${NCCL_VERSION}" \
+       libnccl-dev="${NCCL_VERSION}" \
+       ninja-build \
+       numactl \
+       pciutils \
+       pkg-config \
+       python3 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace/gclab
+
+# Optional profiling image. Build explicitly with --target profiler; the
+# default `dev` target stays smaller for Mac-side compile checks. The profiler
+# target provides both `nsys` (system timeline) and `ncu` (kernel analysis).
+FROM toolchain AS profiler
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       nsight-compute-2026.4.0 \
+       nsight-systems-2026.5.2 \
+    && rm -rf /var/lib/apt/lists/*
+
+FROM toolchain AS dev
+
+CMD ["bash"]

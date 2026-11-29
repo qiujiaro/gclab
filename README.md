@@ -14,8 +14,8 @@ prepared scripts. Every result is labelled `SIMULATED` or `MEASURED`.
 |---|---|---|
 | M1 | Rank runtime, Transport, α-β model, Broadcast/Reduce | in progress |
 | M2 | Ring/Tree AllReduce, AllGather, ReduceScatter, chunk pipelining, topology simulation, algbw/busbw | complete |
-| M3 | CUDA fundamentals: memory transfers, P2P, streams/events, topology probing | planned |
-| M4 | CUDA P2P transport, reduction kernel, ring AllReduce, NCCL comparison | planned |
+| M3 | CUDA fundamentals: memory transfers, P2P, streams/events, topology probing | scaffolded |
+| M4 | CUDA P2P transport, reduction kernel, ring AllReduce, NCCL comparison | scaffolded |
 | M5 | NCCL internals: initialization, topology, channels, algorithms/protocols, transports | planned |
 | M6 | Benchmark framework: NCCL harness, matrix runner, result schema, plots, regression gate | planned |
 | M7 | PyTorch distributed: DDP, bucketing, communication hooks, tensor parallelism | planned |
@@ -40,6 +40,15 @@ python3 analysis/plot_allreduce.py results/m2/sim_allreduce.csv
 
 Requirements: C++17 compiler, CMake ≥ 3.20, and Python ≥ 3.10 for analysis. No third-party
 dependencies.
+
+CUDA M3/M4 compile environment (Apple Silicon builds a Linux x86_64 image):
+
+```bash
+./scripts/docker_build_cuda_image.sh
+./scripts/docker_compile.sh
+```
+
+See [docker/README.md](docker/README.md) for GPU-host execution and version details.
 
 ## Layout
 

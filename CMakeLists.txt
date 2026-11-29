@@ -14,6 +14,14 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+if(GCLAB_ENABLE_CUDA)
+  enable_language(CUDA)
+  find_package(CUDAToolkit REQUIRED)
+  set(CMAKE_CUDA_STANDARD 17)
+  set(CMAKE_CUDA_STANDARD_REQUIRED ON)
+  set(CMAKE_CUDA_EXTENSIONS OFF)
+endif()
+
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "" FORCE)
 endif()
@@ -35,6 +43,7 @@ find_package(Threads REQUIRED)
 # ---------------------------------------------------------------------------
 add_library(gclab_core
   src/common/log.cc
+  src/common/ring_schedule.cc
   src/sim/cost_model.cc
   src/sim/channel.cc
   src/sim/world.cc
@@ -47,12 +56,11 @@ target_include_directories(gclab_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include
 target_link_libraries(gclab_core PUBLIC Threads::Threads)
 
 # ---------------------------------------------------------------------------
-# CUDA components arrive in Module 3 (GPU_COMPILE). Kept behind a flag so the
-# CPU build never depends on a CUDA toolkit.
+# CUDA components are opt-in so the CPU build never needs a CUDA toolkit.
 # ---------------------------------------------------------------------------
 if(GCLAB_ENABLE_CUDA)
-  enable_language(CUDA)
-  message(STATUS "gclab: CUDA enabled (no CUDA targets yet; added in Module 3)")
+  add_subdirectory(src/cuda)
+  message(STATUS "gclab: CUDA M3/M4 skeleton enabled")
 endif()
 
 if(GCLAB_BUILD_TESTS)

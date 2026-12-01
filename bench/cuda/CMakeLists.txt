@@ -8,3 +8,5 @@ foreach(target
   target_link_libraries(${target} PRIVATE gclab_cuda CUDA::cudart)
   set_target_properties(${target} PROPERTIES CUDA_SEPARABLE_COMPILATION ON)
 endforeach()
+
+target_link_libraries(stream_overlap PRIVATE CUDA::nvToolsExt)

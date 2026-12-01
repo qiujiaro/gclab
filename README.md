@@ -4,9 +4,15 @@ A hands-on systems project for learning how GPU collective communication works, 
 and hand-written ring/tree collectives up to NCCL internals and PyTorch DDP, with reproducible
 benchmarks and failure-injection experiments.
 
+A proposed extension track (M7-TP, M10, M11) builds on those primitives to show how communication
+cost drives model-level decisions: Transformer tensor parallelism, communication-aware automatic
+sharding of `torch.export` graphs, and a small tensor-parallel decoder for inference profiling. See
+[docs/EXTENSION_PLAN.md](docs/EXTENSION_PLAN.md).
+
 Development is **CPU-first**: algorithms, schedulers, harnesses and analysis are built and tested on a
 laptop. Rented GPUs (2×L40S PCIe, optionally 2×H100 NVLink) are used only in short sessions that run
-prepared scripts. Every result is labelled `SIMULATED` or `MEASURED`.
+prepared scripts. Every result is labelled `SIMULATED` (discrete-event model), `ESTIMATED` (analytic
+planner prediction, M10–M11) or `MEASURED` (hardware).
 
 ## Status
 
@@ -14,13 +20,16 @@ prepared scripts. Every result is labelled `SIMULATED` or `MEASURED`.
 |---|---|---|
 | M1 | Rank runtime, Transport, α-β model, Broadcast/Reduce | in progress |
 | M2 | Ring/Tree AllReduce, AllGather, ReduceScatter, chunk pipelining, topology simulation, algbw/busbw | complete |
-| M3 | CUDA fundamentals: memory transfers, P2P, streams/events, topology probing | scaffolded |
+| M3 | CUDA fundamentals: memory transfers, P2P, streams/events, topology probing | implemented; GPU validation pending |
 | M4 | CUDA P2P transport, reduction kernel, ring AllReduce, NCCL comparison | scaffolded |
 | M5 | NCCL internals: initialization, topology, channels, algorithms/protocols, transports | planned |
 | M6 | Benchmark framework: NCCL harness, matrix runner, result schema, plots, regression gate | planned |
 | M7 | PyTorch distributed: DDP, bucketing, communication hooks, tensor parallelism | planned |
 | M8 | Debugging, reliability, timeouts, and failure injection | planned |
 | M9 | Advanced optimization project | planned |
+| M7-TP | Transformer tensor parallelism: column/row linear, TP attention/FFN, sequence parallelism, tests vs unsharded reference | proposed |
+| M10 | Communication-aware automatic sharding: `torch.export` capture, spec propagation, α-β/compute/memory-ranked strategies, SPMD rewrite | proposed |
+| M11 | Distributed Transformer inference: prefill/decode, KV cache, TP=2, attention backends, TTFT/TPOT profiling | proposed |
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for dependencies, implementation tasks, experiments, and
 completion gates for every module.
@@ -39,7 +48,8 @@ python3 analysis/plot_allreduce.py results/m2/sim_allreduce.csv
 ```
 
 Requirements: C++17 compiler, CMake ≥ 3.20, and Python ≥ 3.10 for analysis. No third-party
-dependencies.
+dependencies. The proposed PyTorch track (M7, M10, M11) will add exactly one: a pinned `torch` wheel
+in a Python 3.12 venv, kept out of the core C++ build.
 
 CUDA M3/M4 compile environment (Apple Silicon builds a Linux x86_64 image):
 
@@ -50,14 +60,42 @@ CUDA M3/M4 compile environment (Apple Silicon builds a Linux x86_64 image):
 
 See [docker/README.md](docker/README.md) for GPU-host execution and version details.
 
+### CUDA fundamentals benchmarks
+
+Configure a native CUDA build with `GCLAB_ENABLE_CUDA=ON`, then run the M3
+benchmarks on a Linux host with NVIDIA GPUs:
+
+```bash
+cmake -S . -B build-cuda -DGCLAB_ENABLE_CUDA=ON
+cmake --build build-cuda -j
+
+./build-cuda/bench/cuda/cuda_device_info
+./build-cuda/bench/cuda/memcpy_bw --min-bytes 1024 --max-bytes 1073741824
+./build-cuda/bench/cuda/p2p_bw --src 0 --dst 1 --peer-access both
+./build-cuda/bench/cuda/stream_overlap --device 0 --case all
+```
+
+`p2p_bw` checks directed peer capability, supports peer access on/off runs and
+validates transfers in both directions. `stream_overlap` compares four CUDA
+execution graphs: one-stream serial execution, independent copy/compute
+streams, explicit event dependency, and legacy-default-stream synchronization.
+It uses pinned host memory, CUDA event timing, output validation, and NVTX
+ranges for Nsight Systems. Benchmark results are emitted as CSV on standard
+output; redirect them into `results/` when collecting a GPU session.
+
+CUDA binaries can be compiled in Docker on macOS, but CUDA kernels and runtime
+validation require a Linux host with a compatible NVIDIA driver.
+
 ## Layout
 
 ```
-include/gclab/   public headers (common/, sim/; cuda/ arrives in M3)
+include/gclab/   public headers (common/, sim/, cuda/)
 src/             implementations
 tests/           step-by-step unit tests, dependency-free harness
 bench/           benchmark drivers (CSV to stdout)
-docs/            roadmap, per-module guides
+analysis/        result schema, plots
+docs/            roadmap, extension plan, per-module guides
+pytorch/         (proposed, M7/M10/M11) gclab_torch: tp/, cost/, autoshard/, infer/
 ```
 
 ## Pinned references

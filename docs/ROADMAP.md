@@ -22,8 +22,11 @@ approximate anchors and will drift if you change versions.
 
 - `mode=SIMULATED` rows come from the α-β model in `gclab::sim`. They show how *algorithms*
   behave relative to each other. They are not hardware numbers.
+- `mode=ESTIMATED` rows (M10–M11) come from closed-form planner formulas (compute roofline +
+  α-β communication + memory). They are predictions used to rank strategies. Until M3/M6
+  calibration exists they are additionally tagged `uncalibrated`.
 - `mode=MEASURED` rows come from CUDA events / nccl-tests on real GPUs.
-- The CSV schema has one shared `mode` column, and plots never mix the two without labelling them.
+- The CSV schema has one shared `mode` column, and plots never mix modes without labelling them.
 
 ### What genuinely requires a GPU (and why)
 
@@ -35,6 +38,7 @@ approximate anchors and will drift if you change versions.
 | NCCL transport selection (P2P/SHM/NET), channel count, LL/LL128/Simple behaviour | Chosen from the real topology at init |
 | nsys timelines, kernel durations | Need the GPU |
 | PyTorch NCCL backend, DDP overlap on CUDA streams | Gloo on CPU gives the same *logic* but different timing |
+| TTFT/TPOT, attention backend speed, KV-cache memory pressure, TP scaling (M11) | Kernel selection, HBM/GDDR bandwidth, and allocator behaviour exist only on the device |
 
 Everything else (algorithms, schedulers, harnesses, parsers, plots, source reading, failure-injection
 logic) is `CPU_ONLY` or `GPU_COMPILE`.
@@ -45,6 +49,13 @@ logic) is `CPU_ONLY` or `GPU_COMPILE`.
 
 ```
                     ┌────────────────────────────────────────────────────────┐
+  Layer 7           │ pytorch/infer  decoder · KV cache · prefill/decode (M11)│
+                    └───────────────▲────────────────────────────────────────┘
+                    ┌───────────────┴────────────────────────────────────────┐
+  Layer 6b          │ pytorch/autoshard  torch.export → spec propagation →    │
+                    │ cost-ranked strategy → SPMD rewrite (M10)               │◀── α-β costs (M2),
+                    └───────────────▲────────────────────────────────────────┘    calibrated by M3/M6
+                    ┌───────────────┴────────────────────────────────────────┐
   Layer 5           │ pytorch/  DDP · TP · bucketing · comm hooks (Gloo→NCCL) │
                     └───────────────▲────────────────────────────────────────┘
                                     │ torch.distributed → c10d → ProcessGroupNCCL → ncclAllReduce
@@ -88,12 +99,20 @@ gclab/
 │   ├── sim_*_bench.cc             # SIMULATED sweeps
 │   ├── cuda/  memcpy_bw.cu p2p_bw.cu stream_overlap.cu ring_allreduce.cu   (M3–M4)
 │   └── nccl/  nccl_harness.cc     # own NCCL timing w/ P50/P95/P99           (M6)
-├── pytorch/      ddp_toy.py tp_mlp.py bucket_sweep.py comm_hooks.py         (M7)
+├── pytorch/      ddp_toy.py bucket_sweep.py comm_hooks.py                   (M7 DDP)
+│   ├── gclab_torch/comm.py launch.py                                        (M7)
+│   ├── gclab_torch/tp/        column/row linear, TP attention/MLP, SP       (M7-TP)
+│   ├── gclab_torch/cost/      α-β port, roofline, HardwareProfile, calibrate (M10)
+│   ├── gclab_torch/autoshard/ capture, spec, rules, propagate, strategy,
+│   │                          collectives (torch.library), transform, report (M10)
+│   ├── gclab_torch/infer/     model, kv_cache, engine, attention, kernels/   (M11)
+│   ├── tests/  bench/                                                       (M7, M10, M11)
 ├── faults/       inject_*.py / *.cc + expected-signature docs               (M8)
 ├── analysis/     schema.py plot_*.py regress.py                             (M2, M6)
 ├── scripts/
 │   ├── setup_local.sh  docker_compile.sh                                    (CPU side)
 │   ├── gpu_bootstrap.sh  gpu_capability_check.sh  gpu_session_A.sh  gpu_session_B.sh
+│   ├── gpu_session_D.sh  gpu_session_E.sh                                   (M7-TP/M10, M11)
 │   └── fetch_results.sh                                                     (rsync back)
 ├── docker/Dockerfile.cuda-dev     # nvcc + libnccl-dev for GPU_COMPILE on the Mac
 ├── results/<date>_<host>_<gpu>/   # raw CSV/JSON, nsys reps, NCCL_DEBUG logs, env.json
@@ -112,6 +131,14 @@ gclab/
                                    └──▶ M7 PyTorch on Gloo ───────────────────────────────────▶ GPU SESSION B
                                          M8 debugging (sim+Gloo now, NCCL bits in A/B)
                                          M9 advanced project ──▶ optional SESSION C
+
+ Extension track (§12):
+ M2 α-β/topology ─────────────────────────────┐
+ M3 + M6 measured α/β ──▶ calibration ────────┤ (optional for CPU work, required for predicted-vs-measured)
+                                              ▼
+ M7-TP manual TP (Gloo) ──▶ M10 automatic sharding ──▶ M11-TP inference ──▶ GPU SESSION D / E
+            │                                               ▲
+            └──────▶ M11-single (model, KV cache, prefill/decode on CPU) ─┘
 ```
 
 | Mod | Topic | Pri | Label (dev → validate) | CPU hrs | GPU hrs |
@@ -123,14 +150,22 @@ gclab/
 | M5 | NCCL internals: init → topology → channels → algo/proto → enqueue → kernel/proxy | P0 | CPU_ONLY (+ NCCL_DEBUG logs from A) | 12 | 0 (shares A) |
 | M6 | Benchmark framework: NCCL harness, nccl-tests driver, matrix runner, schema, plots, regression gate | P0 | CPU_ONLY → MULTI_GPU | 10 | 1.5 (A) + 0.5 (B) |
 | M7 | PyTorch: DDP, bucketing, comm hooks, TP, trace c10d → NCCL, one optimization | P0 | CPU_ONLY (Gloo) → MULTI_GPU | 12 | 1.5 (B) |
+| M7-TP | Transformer TP track: column/row linear with autograd, TP attention + FFN, sequence parallelism (P1), shape/layout validation, tests vs unsharded reference | P0 | CPU_ONLY (Gloo) → MULTI_GPU | 14–18 | 1.0 (D) |
 | M8 | Debugging & reliability, failure injection | P1 (diagnosis skills P0) | CPU_ONLY → MULTI_GPU | 8 | 0.5 (B) |
 | M9 | Advanced optimization project (pick 1 of 3) | P2 | mixed | 10+ | 1–2 (C) |
+| M10 | Communication-aware automatic model sharding: `torch.export` capture, spec propagation, cost-ranked strategy search, SPMD graph rewrite | P1 | CPU_ONLY → MULTI_GPU | 40–52 | 1.0 (D) |
+| M11 | Distributed Transformer inference: prefill/decode, KV cache, TP=2, attention backends, profiling, predicted vs measured | P1 | CPU_ONLY → SINGLE/MULTI_GPU | 26–32 (+8–12 kernel) | 2.0–2.5 (E) (+0.5–1 kernel) |
 
 **GPU budget: about 6 h baseline (A ≈ 3.5 h, B ≈ 2.5 h), about 8 h with Session C, 10 h if you add an H100
 NVLink comparison (≈1.5 h).** Hours are wall-clock *instance* hours, so 2×L40S for 1 h counts as 1
 billable instance-hour. Check your provider's current price; don't trust a number from me.
 
 CPU share: about 100–110 h of local work vs 6–10 h of GPU time, roughly 92% CPU.
+
+**Extension track (M7-TP, M10, M11):** another 80–100 CPU hours and about 4.5 GPU instance-hours
+(Session D ≈ 2 h, Session E ≈ 2.5 h). That rises to about 7 h with the conditional kernel work and
+the optional TensorRT-LLM session (F). The 14-day plan in §4 covers M1–M9 only. The extension track
+starts after Session A, because calibrated predictions need M3/M6 measurements.
 
 ---
 
@@ -200,8 +235,20 @@ repo or built from `v2.32.6-1`, `nccl-tests`, `nsys` CLI, PyTorch CUDA wheel, `n
 | T19 | Plots + regression gate (`analysis/regress.py`, tolerance bands) | M6 | P0 | CPU_ONLY |
 | T20 | DDP toy + bucket sweep + overlap measurement (Gloo, then NCCL) | M7 | P0 | CPU_ONLY → MULTI_GPU |
 | T21 | Comm hook (bf16 compression) or bucket autotune; measure step time | M7 | P0 | CPU_ONLY → MULTI_GPU |
-| T22 | TP MLP (column/row parallel) showing AllReduce vs AllGather/RS use | M7 | P1 | CPU_ONLY → MULTI_GPU |
+| T22 | TP MLP (column/row parallel) showing AllReduce vs AllGather/RS use. *Promoted to P0 and expanded into T24–T27 by the M7-TP track* | M7 | P0 | CPU_ONLY → MULTI_GPU |
 | T23 | Fault injection suite with timeouts and expected log signatures | M8 | P1 | CPU_ONLY → MULTI_GPU |
+| T24 | `Communicator` interface (Gloo/NCCL + tracing) and timed multi-process launcher | M7-TP | P0 | CPU_ONLY |
+| T25 | `ColumnParallelLinear`/`RowParallelLinear` with explicit f/g autograd; fwd+bwd vs unsharded reference | M7-TP | P0 | CPU_ONLY → MULTI_GPU |
+| T26 | TP attention (head-sharded QKV, row-parallel output) + TP SwiGLU FFN + shape/layout validation | M7-TP | P0 | CPU_ONLY → MULTI_GPU |
+| T27 | Sequence-parallel norm/residual regions (AllReduce → ReduceScatter + AllGather) | M7-TP | P1 | CPU_ONLY → MULTI_GPU |
+| T28 | Python α-β cost port + `test_cost_parity` against `sim_allreduce_bench`; roofline compute; `HardwareProfile` with provenance | M10 | P0 | CPU_ONLY |
+| T29 | `torch.export` capture, graph-signature parameter map, supported-op check with diagnostics | M10 | P0 | CPU_ONLY |
+| T30 | Sharding spec (`Shard`/`Replicate`/`Partial`), per-op rules, propagation with redistribution edges | M10 | P0 | CPU_ONLY |
+| T31 | Strategy enumeration + scoring (compute, comm, memory) + feasibility under device memory | M10 | P0 | CPU_ONLY |
+| T32 | SPMD rewrite: local shapes, parameter slicing, `gclab::` collective custom ops; equals original + M7 manual TP | M10 | P0 | CPU_ONLY → MULTI_GPU |
+| T33 | Llama-style decoder, static KV cache, prefill/decode engine; cached-vs-recompute equivalence | M11 | P0 | CPU_ONLY → SINGLE_GPU |
+| T34 | TP=2 inference via M7 layers (then M10 output); TTFT/TPOT/tok-s/memory suite; profiler parsing | M11 | P0 | MULTI_GPU |
+| T35 | Attention backend comparison; one profiling-justified Triton/CUDA kernel; decode overlap study | M11 | P1 | SINGLE_GPU → MULTI_GPU |
 
 ---
 
@@ -226,6 +273,15 @@ Sizes: 1 KiB to 1 GiB, ×2 steps (21 points). Smaller set for slow configs: 1K, 
 | E13 | Comm hook | default vs bf16 compress vs your optimization | torch | MULTI_GPU | B |
 | E14 | Faults (NCCL) | rank mismatch, order mismatch, timeout, P2P disabled, straggler | faults/ | MULTI_GPU | B |
 | E15 | Regression gate | re-run E6 subset against stored baseline | regress.py | MULTI_GPU | B |
+| E16 | TP layer cost | TP∈{1,2}, hidden, batch×seq; collective share of layer time | tp_bench + profiler | MULTI_GPU | D |
+| E17 | Manual vs automatic TP | M7 hand-written vs M10 rewrite, same shapes; outputs + latency | autoshard_bench | MULTI_GPU | D |
+| E18 | Predicted vs measured strategy cost | every M10 candidate strategy × shapes; `ESTIMATED` vs `MEASURED` | autoshard_bench + profiler | MULTI_GPU | D |
+| E19 | Prefill/decode baseline | batch ∈ {1,4,16}, prompt ∈ {128,512,2048}, gen 128; TTFT/TPOT/tok-s/memory | infer_bench | SINGLE_GPU | E |
+| E20 | TP scaling | TP∈{1,2} × E19 grid; record NCCL P2P vs SHM path | infer_bench + `NCCL_DEBUG` | MULTI_GPU | E |
+| E21 | Attention backends | math vs SDPA flash vs efficient, prefill and decode | infer_bench | SINGLE_GPU | E |
+| E22 | Comm/compute breakdown | kernel categories, exposed comm, nsys timeline of one decode step | profiler + nsys | MULTI_GPU | E |
+| E23 | Kernel optimization (conditional) | baseline vs custom kernel, ncu metrics | ncu + infer_bench | SINGLE_GPU | E/F |
+| E24 | TensorRT-LLM reference (stretch) | same config, TP∈{1,2}, TTFT/TPOT | trtllm-bench | MULTI_GPU | F |
 
 Every row of output carries: `mode, git_sha, host, gpu_model, driver, cuda, nccl, torch, env_vars, timestamp`.
 
@@ -288,6 +344,21 @@ torch/distributed/algorithms/ddp_comm_hooks/default_hooks.py   (allreduce/fp16/b
 torch/distributed/tensor/parallel/{api.py, style.py}            ColwiseParallel / RowwiseParallel
 ```
 
+### 8.4 PyTorch: graph capture and sharding (M10, P1). **Not yet verified against v2.15.0**
+These are starting points from the public API surface. Before anyone relies on them, check each path
+with grep at the pinned tag and add line anchors, as §8.1–8.3 do.
+```
+torch/export/                         export(), ExportedProgram, graph_signature, dynamic_shapes
+torch/_dynamo/                        bytecode capture, guards, graph breaks (torch.compile + strict export)
+torch/fx/                             GraphModule, Graph, Node, Interpreter, passes/shape_prop
+torch/_subclasses/fake_tensor.py      FakeTensor shape propagation
+torch/library.py                      custom op registration (+ register_fake)
+torch/distributed/_functional_collectives.py   traceable collectives (comparison point for gclab:: ops)
+torch/distributed/tensor/             DTensor: placement_types (Shard/Replicate/Partial),
+                                      _ops/ sharding rules, _redistribute
+torch/nn/attention/                   sdpa_kernel backend selection (M11)
+```
+
 ---
 
 ## 9. Interview questions by module
@@ -346,6 +417,24 @@ torch/distributed/tensor/parallel/{api.py, style.py}            ColwiseParallel 
 3. One rank is consistently 20% slower. How do you prove whether it's compute, comm, or host?
 4. What does PyTorch's NCCL watchdog do, and what is the flight recorder?
 
+**M10 (automatic sharding)**
+1. What is the difference between what TorchDynamo, `torch.compile`, and `torch.export` produce? Why
+   does export forbid graph breaks?
+2. Why does a column-parallel linear followed by a row-parallel linear need no communication between
+   them? What placement does the intermediate tensor have?
+3. What is a `Partial` placement, and when is it cheaper to keep it than to reduce immediately?
+4. How does your planner price an AllReduce vs ReduceScatter + AllGather on 2×PCIe, and when do
+   they differ?
+5. What does your rewrite do with lifted parameters, and how do you prove per-rank memory dropped?
+6. Name an operator you refuse to shard and explain why.
+
+**M11 (inference)**
+1. Why are prefill and decode bound by different resources? Which one benefits from TP on PCIe?
+2. Compute the KV-cache footprint for your config. How does GQA change it?
+3. How do you measure TTFT and TPOT without counting host-side enqueue as GPU time?
+4. Decode AllReduce payload is batch × hidden × 2 bytes. Where is that on the α-β curve for PCIe?
+5. What did the profile show that justified (or ruled out) a custom kernel?
+
 ---
 
 ## 10. GPU readiness gates
@@ -361,6 +450,14 @@ torch/distributed/tensor/parallel/{api.py, style.py}            ColwiseParallel 
 - [ ] Teardown step documented (provider CLI command to delete the instance)
 
 **Gate B**: same, plus M7 Gloo versions green and the fault matrix (M8) written with expected signatures.
+
+**Gate D (M7-TP + M10)**: Gate A infrastructure, plus M7-TP and M10 Gloo tests green for TP∈{1,2,4};
+`test_cost_parity` green; `HardwareProfile` loaded from Session A `MEASURED` rows (or explicitly marked
+uncalibrated); `ESTIMATED` rows for every E18 config written *before* the session.
+
+**Gate E (M11)**: M11 cached-vs-recompute tests green on CPU; model config fits one L40S with the
+largest E19 KV cache (compute it analytically first); profiler parsing tested on a CPU trace; nsys
+capture command dry-run.
 
 **Session rules:** smoke test first (capability check + one 1 MiB allreduce). If something needs a real
 code change, save the logs, `fetch_results.sh`, **delete the instance**, and debug locally.
@@ -380,3 +477,76 @@ code change, save the logs, `fetch_results.sh`, **delete the instance**, and deb
    your `cuda::` backend (DMA via `cudaMemcpyPeerAsync` vs a copy kernel), measure SM occupancy cost
    and overlap with a concurrent GEMM, and compare with NCCL's own CE path (`src/ce_coll.cc`,
    read it first to see what it actually supports at this tag).
+
+---
+
+## 12. Extension track: from communication lab to distributed model execution
+
+Rationale, audit, file plan, and effort estimates live in
+[EXTENSION_PLAN.md](EXTENSION_PLAN.md). This section holds the milestone contracts. M1–M9 above are
+unchanged except that T22 is promoted to P0 and expanded.
+
+Development stays CPU-first: graph transforms, cost models, and correctness run on the Mac with the
+PyTorch CPU wheel and the Gloo backend. 2×L40S PCIe instances are used for NCCL, profiling, and
+performance validation only. Nothing in the core track requires NVLink, InfiniBand, RDMA, or more
+than one node.
+
+### M7-TP: Transformer tensor parallelism (extends M7)
+
+**Scope.** Column/row-parallel linear with Megatron f/g conjugate autograd functions; head-sharded
+attention; SwiGLU FFN; sequence-parallel norm/residual regions (P1); explicit shape, divisibility, and
+layout validation; `Communicator` abstraction over `torch.distributed` with a tracing wrapper.
+
+**Completion gate.**
+- Forward outputs and all parameter gradients match an unsharded reference for TP∈{1,2,4} on Gloo
+  (fp32, documented tolerances), including odd batch/sequence sizes.
+- Misconfigured shapes (heads not divisible by TP, wrong local shapes) fail with explicit errors.
+- The tracing communicator's recorded collective bytes equal the analytic count for each layer.
+- TP=2 on NCCL reproduces the Gloo results within bf16/fp32 tolerances. E16 rows are `MEASURED`.
+
+### M10: Communication-aware automatic model sharding
+
+**Scope.** `torch.export` capture → supported-op check → sharding-spec propagation with
+redistribution costs → candidate strategy enumeration → scoring (roofline compute, α-β
+communication reusing M2 semantics, per-rank memory) → feasibility under device memory → SPMD graph
+rewrite with `gclab::` collective custom ops and per-rank parameter slicing.
+
+**Explicitly supported ops (initial).** linear/mm/addmm, matmul/bmm, add/mul, gelu/silu,
+layer_norm and the RMSNorm decomposition, softmax, view/reshape/transpose/permute,
+scaled_dot_product_attention, embedding. Every other op is rejected with a diagnostic.
+
+**Assumptions to document.** Static shapes except an optional symbolic batch dimension; inference
+graphs (no autograd); one TP group; deterministic graphs (no data-dependent control flow).
+
+**Completion gate.**
+- `test_cost_parity` proves Python cost formulas equal the C++ simulator on shared configs.
+- The rewritten module equals the original exported module across the shape sweep in
+  EXTENSION_PLAN §8 on Gloo, TP∈{1,2,4}.
+- On the reference Transformer block the planner selects the Megatron column→row plan, or the
+  report explains with numbers why it chose differently.
+- E17 compares manual and automatic TP. E18 reports `ESTIMATED` vs `MEASURED` for every candidate,
+  with the error ratio.
+- Unsupported operators, dynamic-shape limits, and transformation assumptions are documented in
+  `docs/modules/10-autoshard.md`.
+
+### M11: Distributed Transformer inference and profiling
+
+**Scope.** Llama-style decoder (RMSNorm, RoPE, SwiGLU, GQA-capable attention), static KV cache,
+separate prefill and decode, greedy sampling, TP=2 via M7 layers and then via M10 output, attention
+backend comparison, CUDA streams/events timing, allocator and tensor-lifetime study, at most one
+custom kernel justified by profiling.
+
+**Non-goals.** HTTP serving, tokenizers, request schedulers, continuous batching, paged attention,
+quantization pipelines.
+
+**Completion gate.**
+- Cached decode equals full recompute (logits within tolerance, identical greedy tokens) on CPU and GPU.
+- E19–E22 produce `MEASURED` TTFT, TPOT, tokens/s, peak memory, KV footprint (measured and analytic),
+  per-collective latency/busbw, kernel time, and comm/compute split for TP=1 and TP=2.
+- Predicted decode-step communication (`ESTIMATED`) sits next to the measured value in one table.
+- The report states the NCCL transport used (P2P or SHM) and does not generalize PCIe results to NVLink.
+- Any custom kernel has a correctness test against a PyTorch reference and an ncu-backed explanation
+  of its speedup or lack of one.
+
+**Stretch.** TensorRT-LLM TP=2 reference on the same config (E24), decode overlap, H100 NVLink
+session reported separately.

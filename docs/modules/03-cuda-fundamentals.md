@@ -1,6 +1,6 @@
 # Module 3: CUDA Fundamentals and Measurement
 
-`P0 · GPU_COMPILE → SINGLE_GPU/MULTI_GPU · scaffolded`
+`P0 · GPU_COMPILE → SINGLE_GPU/MULTI_GPU · implemented; regression baseline in progress`
 
 ## Goal
 
@@ -9,17 +9,17 @@ way to measure it: host/device copies, device/device copies, peer access, CUDA s
 copy/compute overlap. These measurements replace guesses in the simulator with labelled hardware
 evidence.
 
-## Skeleton map
+## Implementation map
 
 | Area | Files | State |
 |---|---|---|
 | CUDA errors | `include/gclab/common/cuda_check.h` | usable |
-| Device/P2P probe | `cuda/device_info.h`, `src/cuda/device_info.cu`, `cuda_device_info` | usable skeleton |
+| Device/P2P probe | `cuda/device_info.h`, `src/cuda/device_info.cu`, `cuda_device_info` | implemented |
 | Event timing | `cuda/timer.h`, `src/cuda/timer.cu` | usable |
-| Memcpy benchmark | `bench/cuda/memcpy_bw.cu` | CLI skeleton |
-| P2P benchmark | `bench/cuda/p2p_bw.cu` | CLI skeleton |
-| Overlap benchmark | `bench/cuda/stream_overlap.cu` | CLI skeleton |
-| Host capability probe | `scripts/gpu_capability_check.sh` | usable skeleton |
+| Memcpy benchmark | `bench/cuda/memcpy_bw.cu` | implemented and validated on L40S |
+| P2P benchmark | `bench/cuda/p2p_bw.cu` | implemented and validated on two L40S GPUs |
+| Overlap benchmark | `bench/cuda/stream_overlap.cu` | implemented and validated on L40S |
+| Host capability probe | `scripts/gpu_capability_check.sh` | usable |
 | Compile environment | `docker/Dockerfile.cuda-dev`, `scripts/docker_*` | CUDA 12.9/NCCL 2.32.6 amd64 image |
 
 CUDA remains opt-in:
@@ -33,6 +33,10 @@ cmake --build build-cuda -j
 
 macOS cannot execute CUDA. A Linux CUDA development image can prove `GPU_COMPILE`; event timings and
 P2P behavior require a real NVIDIA GPU.
+
+See [Module 3 CUDA Measurement Experiment Design](03-cuda-experiment-design.md) for the controlled
+variables, measurement matrix, collection procedure, baseline policy, statistical analysis, and
+profiler validation used for hardware runs.
 
 On Apple Silicon, build and run the pinned x86_64 toolchain through Docker Desktop:
 

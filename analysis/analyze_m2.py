@@ -12,7 +12,7 @@ from pathlib import Path
 
 try:
     from schema import TypedRow, validate_rows
-except ImportError:  # Imported as analysis.plot_allreduce.
+except ImportError:  # Imported as analysis.analyze_m2.
     from analysis.schema import TypedRow, validate_rows
 
 

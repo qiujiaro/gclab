@@ -42,7 +42,7 @@ The default matrix contains:
 ```bash
 mkdir -p results/m2
 ./build-m2/bench/sim_allreduce_bench > results/m2/sim_allreduce.csv
-python3 analysis/plot_allreduce.py results/m2/sim_allreduce.csv \
+python3 analysis/analyze_m2.py results/m2/sim_allreduce.csv \
   --crossover results/m2/crossover.svg \
   --chunks results/m2/chunk_sweep.svg
 ```

@@ -1,14 +1,17 @@
-"""Unit tests for the dependency-free M2 analysis pipeline."""
+"""Unit tests for the M2 simulated AllReduce analysis pipeline."""
 
 from __future__ import annotations
 
 import csv
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from plot_allreduce import load_results, plot_chunk_sweep, plot_crossover
-from schema import REQUIRED_COLUMNS, validate_rows
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from analysis.analyze_m2 import load_results, plot_chunk_sweep, plot_crossover
+from analysis.schema import REQUIRED_COLUMNS, validate_rows
 
 
 def row(**overrides: object) -> dict[str, object]:

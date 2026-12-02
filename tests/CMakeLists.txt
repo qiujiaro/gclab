@@ -39,10 +39,16 @@ find_package(Python3 3.10 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
   add_test(
     NAME test_m2_analysis
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/analysis/test_analysis.py)
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/test_m2_analysis.py)
   set_tests_properties(test_m2_analysis PROPERTIES
     TIMEOUT 30
     LABELS "cpu_only;module2")
+  add_test(
+    NAME test_m3_analysis
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/test_m3_analysis.py)
+  set_tests_properties(test_m3_analysis PROPERTIES
+    TIMEOUT 30
+    LABELS "cpu_only;module3")
 endif()
 
 if(GCLAB_ENABLE_CUDA)

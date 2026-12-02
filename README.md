@@ -44,7 +44,7 @@ ctest --test-dir build --output-on-failure
 ./build/bench/sim_rooted_bench --ranks 2,4,8 > m1_sim.csv
 mkdir -p results/m2
 ./build/bench/sim_allreduce_bench > results/m2/sim_allreduce.csv
-python3 analysis/plot_allreduce.py results/m2/sim_allreduce.csv
+python3 analysis/analyze_m2.py results/m2/sim_allreduce.csv
 ```
 
 Requirements: C++17 compiler, CMake ≥ 3.20, and Python ≥ 3.10 for analysis. No third-party
@@ -82,9 +82,33 @@ streams, explicit event dependency, and legacy-default-stream synchronization.
 It uses pinned host memory, CUDA event timing, output validation, and NVTX
 ranges for Nsight Systems. Benchmark results are emitted as CSV on standard
 output; redirect them into `results/` when collecting a GPU session.
+The complete protocol is documented in
+[Module 3 CUDA Measurement Experiment Design](docs/modules/03-cuda-experiment-design.md).
 
 CUDA binaries can be compiled in Docker on macOS, but CUDA kernels and runtime
 validation require a Linux host with a compatible NVIDIA driver.
+
+Compare a stable M3 baseline with a newly collected run using the
+dependency-free analysis tool:
+
+```bash
+python3 analysis/analyze_m3.py \
+  --baseline results/m3/baseline/l40s_cuda12.9/raw \
+  --current results/m3/runs/current/raw \
+  --output results/m3/runs/current/analysis \
+  --plots \
+  --fail-on-regression
+```
+
+The tool recursively loads measured-result CSVs, groups identical benchmark
+configurations, compares median latency and bandwidth, rejects undersampled or
+noisy results, and writes baseline/current summaries, `comparison.csv`, a
+human-readable `comparison.md`, and three optional PNG comparison plots.
+Install plotting support with `python3 -m pip install -r
+analysis/requirements.txt`; omit `--plots` for dependency-free operation.
+Defaults are three samples, a 5% warning, a 10% failure, and a 10% maximum
+run-to-run range. Updating a baseline is an explicit operation after a new
+result has been reviewed and accepted.
 
 ## Layout
 

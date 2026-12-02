@@ -2,7 +2,7 @@
 //
 // Sweeps algorithms, topology presets, rank counts, message sizes and chunk
 // sizes. CSV is written to stdout and diagnostics to stderr, so callers can
-// redirect stdout directly into analysis/plot_allreduce.py.
+// redirect stdout directly into analysis/analyze_m2.py.
 
 #include <cstddef>
 #include <cstdio>

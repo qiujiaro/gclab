@@ -1,0 +1,2 @@
+# Optional dependencies used by analyze_m3.py --plots.
+matplotlib>=3.8

@@ -35,11 +35,20 @@ struct PeerSupport {
 };
 
 struct Resources {
-  void* src_buffer = nullptr;
-  void* dst_buffer = nullptr;
+  void* src_send = nullptr;
+  void* src_receive = nullptr;
+  void* dst_send = nullptr;
+  void* dst_receive = nullptr;
   cudaStream_t src_stream = nullptr;
   cudaStream_t dst_stream = nullptr;
+  cudaEvent_t src_start = nullptr;
+  cudaEvent_t src_stop = nullptr;
+  cudaEvent_t dst_start = nullptr;
+  cudaEvent_t dst_stop = nullptr;
 };
+
+constexpr int kSrcPattern = 0xa5;
+constexpr int kDstPattern = 0x5a;
 
 [[noreturn]] void usage(const char* program, int exit_code) {
   std::FILE* output = exit_code == 0 ? stdout : stderr;
@@ -112,7 +121,8 @@ PeerSupport query_peer_support(const Options& options) {
     throw std::invalid_argument("source or destination device ordinal is out of range");
   }
 
-  int src_to_dst = 0,dst_to_src = 0;
+  int src_to_dst = 0;
+  int dst_to_src = 0;
   GCLAB_CUDA_CHECK(cudaDeviceCanAccessPeer(
       &src_to_dst, options.src_device, options.dst_device));
   GCLAB_CUDA_CHECK(cudaDeviceCanAccessPeer(
@@ -122,50 +132,71 @@ PeerSupport query_peer_support(const Options& options) {
 
 void create_resources(const Options& options, Resources& resources) {
   GCLAB_CUDA_CHECK(cudaSetDevice(options.src_device));
-  GCLAB_CUDA_CHECK(cudaMalloc(&resources.src_buffer, options.max_bytes));
+  GCLAB_CUDA_CHECK(cudaMalloc(&resources.src_send, options.max_bytes));
+  GCLAB_CUDA_CHECK(cudaMalloc(&resources.src_receive, options.max_bytes));
   GCLAB_CUDA_CHECK(cudaStreamCreateWithFlags(&resources.src_stream,
                                               cudaStreamNonBlocking));
+  GCLAB_CUDA_CHECK(cudaEventCreate(&resources.src_start));
+  GCLAB_CUDA_CHECK(cudaEventCreate(&resources.src_stop));
 
   GCLAB_CUDA_CHECK(cudaSetDevice(options.dst_device));
-  GCLAB_CUDA_CHECK(cudaMalloc(&resources.dst_buffer, options.max_bytes));
+  GCLAB_CUDA_CHECK(cudaMalloc(&resources.dst_send, options.max_bytes));
+  GCLAB_CUDA_CHECK(cudaMalloc(&resources.dst_receive, options.max_bytes));
   GCLAB_CUDA_CHECK(cudaStreamCreateWithFlags(&resources.dst_stream,
                                               cudaStreamNonBlocking));
+  GCLAB_CUDA_CHECK(cudaEventCreate(&resources.dst_start));
+  GCLAB_CUDA_CHECK(cudaEventCreate(&resources.dst_stop));
 }
 
 void destroy_resources(const Options& options, Resources& resources) noexcept {
   (void)cudaSetDevice(options.src_device);
+  if (resources.src_stop != nullptr) {
+    (void)cudaEventDestroy(resources.src_stop);
+  }
+  if (resources.src_start != nullptr) {
+    (void)cudaEventDestroy(resources.src_start);
+  }
   if (resources.src_stream != nullptr) {
     (void)cudaStreamDestroy(resources.src_stream);
-    resources.src_stream = nullptr;
   }
-  if (resources.src_buffer != nullptr) {
-    (void)cudaFree(resources.src_buffer);
-    resources.src_buffer = nullptr;
+  if (resources.src_receive != nullptr) {
+    (void)cudaFree(resources.src_receive);
+  }
+  if (resources.src_send != nullptr) {
+    (void)cudaFree(resources.src_send);
   }
 
   (void)cudaSetDevice(options.dst_device);
+  if (resources.dst_stop != nullptr) {
+    (void)cudaEventDestroy(resources.dst_stop);
+  }
+  if (resources.dst_start != nullptr) {
+    (void)cudaEventDestroy(resources.dst_start);
+  }
   if (resources.dst_stream != nullptr) {
     (void)cudaStreamDestroy(resources.dst_stream);
-    resources.dst_stream = nullptr;
   }
-  if (resources.dst_buffer != nullptr) {
-    (void)cudaFree(resources.dst_buffer);
-    resources.dst_buffer = nullptr;
+  if (resources.dst_receive != nullptr) {
+    (void)cudaFree(resources.dst_receive);
+  }
+  if (resources.dst_send != nullptr) {
+    (void)cudaFree(resources.dst_send);
   }
 }
 
 void initialize_resources(const Options& options, Resources& resources) {
-  constexpr int kSrcPattern = 0xa5, kDstPattern = 0x5a;
   GCLAB_CUDA_CHECK(cudaSetDevice(options.src_device));
   GCLAB_CUDA_CHECK(cudaMemsetAsync(
-      resources.src_buffer, kSrcPattern, options.max_bytes,
-      resources.src_stream));
+      resources.src_send, kSrcPattern, options.max_bytes, resources.src_stream));
+  GCLAB_CUDA_CHECK(cudaMemsetAsync(resources.src_receive, 0, options.max_bytes,
+                                    resources.src_stream));
   GCLAB_CUDA_CHECK(cudaStreamSynchronize(resources.src_stream));
 
   GCLAB_CUDA_CHECK(cudaSetDevice(options.dst_device));
   GCLAB_CUDA_CHECK(cudaMemsetAsync(
-      resources.dst_buffer, kDstPattern, options.max_bytes,
-      resources.dst_stream));
+      resources.dst_send, kDstPattern, options.max_bytes, resources.dst_stream));
+  GCLAB_CUDA_CHECK(cudaMemsetAsync(resources.dst_receive, 0, options.max_bytes,
+                                    resources.dst_stream));
   GCLAB_CUDA_CHECK(cudaStreamSynchronize(resources.dst_stream));
 }
 
@@ -183,42 +214,49 @@ void set_peer_access(int accessor, int peer, bool enabled) {
   GCLAB_CUDA_CHECK(status);
 }
 
+struct DirectionResources {
+  const void* source;
+  void* destination;
+  cudaStream_t stream;
+  cudaEvent_t start;
+  cudaEvent_t stop;
+  unsigned char expected;
+};
+
+DirectionResources direction_resources(const Options& options,
+                                       Resources& resources, int src) {
+  if (src == options.src_device) {
+    return {resources.src_send, resources.dst_receive, resources.src_stream,
+            resources.src_start, resources.src_stop, kSrcPattern};
+  }
+  return {resources.dst_send, resources.src_receive, resources.dst_stream,
+          resources.dst_start, resources.dst_stop, kDstPattern};
+}
+
 ResultRow measure_one_direction(const Options& options, Resources& resources,
                                 int src, int dst, bool peer_enabled,
                                 std::size_t bytes) {
-  const bool forward = src == options.src_device;
-  const void* source = forward ? resources.src_buffer : resources.dst_buffer;
-  void* destination = forward ? resources.dst_buffer : resources.src_buffer;
-  cudaStream_t stream = forward ? resources.src_stream : resources.dst_stream;
+  const DirectionResources direction =
+      direction_resources(options, resources, src);
 
   GCLAB_CUDA_CHECK(cudaSetDevice(src));
   for (int iteration = 0; iteration < options.warmup_iterations; ++iteration) {
-    GCLAB_CUDA_CHECK(cudaMemcpyPeerAsync(destination, dst, source, src, bytes,
-                                         stream));
+    GCLAB_CUDA_CHECK(cudaMemcpyPeerAsync(
+        direction.destination, dst, direction.source, src, bytes,
+        direction.stream));
   }
-
-  cudaEvent_t start = nullptr;
-  cudaEvent_t stop = nullptr;
-  try {
-    GCLAB_CUDA_CHECK(cudaEventCreate(&start));
-    GCLAB_CUDA_CHECK(cudaEventCreate(&stop));
-    GCLAB_CUDA_CHECK(cudaEventRecord(start, stream));
-    for (int iteration = 0; iteration < options.iterations; ++iteration) {
-      GCLAB_CUDA_CHECK(cudaMemcpyPeerAsync(destination, dst, source, src, bytes,
-                                           stream));
-    }
-    GCLAB_CUDA_CHECK(cudaEventRecord(stop, stream));
-    GCLAB_CUDA_CHECK(cudaEventSynchronize(stop));
-  } catch (...) {
-    if (stop != nullptr) (void)cudaEventDestroy(stop);
-    if (start != nullptr) (void)cudaEventDestroy(start);
-    throw;
+  GCLAB_CUDA_CHECK(cudaEventRecord(direction.start, direction.stream));
+  for (int iteration = 0; iteration < options.iterations; ++iteration) {
+    GCLAB_CUDA_CHECK(cudaMemcpyPeerAsync(
+        direction.destination, dst, direction.source, src, bytes,
+        direction.stream));
   }
+  GCLAB_CUDA_CHECK(cudaEventRecord(direction.stop, direction.stream));
+  GCLAB_CUDA_CHECK(cudaEventSynchronize(direction.stop));
 
   float elapsed_ms = 0.0F;
-  GCLAB_CUDA_CHECK(cudaEventElapsedTime(&elapsed_ms, start, stop));
-  GCLAB_CUDA_CHECK(cudaEventDestroy(stop));
-  GCLAB_CUDA_CHECK(cudaEventDestroy(start));
+  GCLAB_CUDA_CHECK(cudaEventElapsedTime(
+      &elapsed_ms, direction.start, direction.stop));
 
   cudaDeviceProp properties{};
   int driver_version = 0;
@@ -249,76 +287,53 @@ ResultRow measure_one_direction(const Options& options, Resources& resources,
 
 ResultRow measure_bidirectional(const Options& options, Resources& resources,
                                 bool peer_enabled, std::size_t bytes) {
+  const DirectionResources forward =
+      direction_resources(options, resources, options.src_device);
+  const DirectionResources reverse =
+      direction_resources(options, resources, options.dst_device);
+
   for (int iteration = 0; iteration < options.warmup_iterations; ++iteration) {
     GCLAB_CUDA_CHECK(cudaSetDevice(options.src_device));
     GCLAB_CUDA_CHECK(cudaMemcpyPeerAsync(
-        resources.dst_buffer, options.dst_device, resources.src_buffer,
-        options.src_device, bytes, resources.src_stream));
+        forward.destination, options.dst_device, forward.source,
+        options.src_device, bytes, forward.stream));
     GCLAB_CUDA_CHECK(cudaSetDevice(options.dst_device));
     GCLAB_CUDA_CHECK(cudaMemcpyPeerAsync(
-        resources.src_buffer, options.src_device, resources.dst_buffer,
-        options.dst_device, bytes, resources.dst_stream));
+        reverse.destination, options.src_device, reverse.source,
+        options.dst_device, bytes, reverse.stream));
   }
+
   GCLAB_CUDA_CHECK(cudaSetDevice(options.src_device));
-  GCLAB_CUDA_CHECK(cudaStreamSynchronize(resources.src_stream));
-  GCLAB_CUDA_CHECK(cudaSetDevice(options.dst_device));
-  GCLAB_CUDA_CHECK(cudaStreamSynchronize(resources.dst_stream));
-
-  cudaEvent_t src_start = nullptr;
-  cudaEvent_t src_stop = nullptr;
-  cudaEvent_t dst_start = nullptr;
-  cudaEvent_t dst_stop = nullptr;
-  try {
-    GCLAB_CUDA_CHECK(cudaSetDevice(options.src_device));
-    GCLAB_CUDA_CHECK(cudaEventCreate(&src_start));
-    GCLAB_CUDA_CHECK(cudaEventCreate(&src_stop));
-
-    GCLAB_CUDA_CHECK(cudaSetDevice(options.dst_device));
-    GCLAB_CUDA_CHECK(cudaEventCreate(&dst_start));
-    GCLAB_CUDA_CHECK(cudaEventCreate(&dst_stop));
-
-    GCLAB_CUDA_CHECK(cudaSetDevice(options.src_device));
-    GCLAB_CUDA_CHECK(cudaEventRecord(src_start, resources.src_stream));
-    for (int iteration = 0; iteration < options.iterations; ++iteration) {
-      GCLAB_CUDA_CHECK(cudaMemcpyPeerAsync(
-          resources.dst_buffer, options.dst_device, resources.src_buffer,
-          options.src_device, bytes, resources.src_stream));
-    }
-    GCLAB_CUDA_CHECK(cudaEventRecord(src_stop, resources.src_stream));
-
-    GCLAB_CUDA_CHECK(cudaSetDevice(options.dst_device));
-    GCLAB_CUDA_CHECK(cudaEventRecord(dst_start, resources.dst_stream));
-    for (int iteration = 0; iteration < options.iterations; ++iteration) {
-      GCLAB_CUDA_CHECK(cudaMemcpyPeerAsync(
-          resources.src_buffer, options.src_device, resources.dst_buffer,
-          options.dst_device, bytes, resources.dst_stream));
-    }
-    GCLAB_CUDA_CHECK(cudaEventRecord(dst_stop, resources.dst_stream));
-
-    GCLAB_CUDA_CHECK(cudaSetDevice(options.src_device));
-    GCLAB_CUDA_CHECK(cudaEventSynchronize(src_stop));
-    GCLAB_CUDA_CHECK(cudaSetDevice(options.dst_device));
-    GCLAB_CUDA_CHECK(cudaEventSynchronize(dst_stop));
-  } catch (...) {
-    (void)cudaSetDevice(options.src_device);
-    if (src_stop != nullptr) (void)cudaEventDestroy(src_stop);
-    if (src_start != nullptr) (void)cudaEventDestroy(src_start);
-    (void)cudaSetDevice(options.dst_device);
-    if (dst_stop != nullptr) (void)cudaEventDestroy(dst_stop);
-    if (dst_start != nullptr) (void)cudaEventDestroy(dst_start);
-    throw;
+  GCLAB_CUDA_CHECK(cudaEventRecord(forward.start, forward.stream));
+  for (int iteration = 0; iteration < options.iterations; ++iteration) {
+    GCLAB_CUDA_CHECK(cudaMemcpyPeerAsync(
+        forward.destination, options.dst_device, forward.source,
+        options.src_device, bytes, forward.stream));
   }
+  GCLAB_CUDA_CHECK(cudaEventRecord(forward.stop, forward.stream));
+
+  GCLAB_CUDA_CHECK(cudaSetDevice(options.dst_device));
+  GCLAB_CUDA_CHECK(cudaEventRecord(reverse.start, reverse.stream));
+  for (int iteration = 0; iteration < options.iterations; ++iteration) {
+    GCLAB_CUDA_CHECK(cudaMemcpyPeerAsync(
+        reverse.destination, options.src_device, reverse.source,
+        options.dst_device, bytes, reverse.stream));
+  }
+  GCLAB_CUDA_CHECK(cudaEventRecord(reverse.stop, reverse.stream));
+
+  GCLAB_CUDA_CHECK(cudaSetDevice(options.src_device));
+  GCLAB_CUDA_CHECK(cudaEventSynchronize(forward.stop));
+  GCLAB_CUDA_CHECK(cudaSetDevice(options.dst_device));
+  GCLAB_CUDA_CHECK(cudaEventSynchronize(reverse.stop));
 
   float src_ms = 0.0F;
   float dst_ms = 0.0F;
   GCLAB_CUDA_CHECK(cudaSetDevice(options.src_device));
-  GCLAB_CUDA_CHECK(cudaEventElapsedTime(&src_ms, src_start, src_stop));
-  GCLAB_CUDA_CHECK(cudaEventDestroy(src_stop));
-  GCLAB_CUDA_CHECK(cudaEventDestroy(src_start));
+  GCLAB_CUDA_CHECK(
+      cudaEventElapsedTime(&src_ms, forward.start, forward.stop));
   GCLAB_CUDA_CHECK(cudaSetDevice(options.dst_device));
-  GCLAB_CUDA_CHECK(cudaEventElapsedTime(&dst_ms, dst_start, dst_stop));
-  GCLAB_CUDA_CHECK(cudaEventDestroy(dst_stop));
-  GCLAB_CUDA_CHECK(cudaEventDestroy(dst_start));
+  GCLAB_CUDA_CHECK(
+      cudaEventElapsedTime(&dst_ms, reverse.start, reverse.stop));
 
   cudaDeviceProp properties{};
   int driver_version = 0;
@@ -356,22 +371,15 @@ ResultRow measure_bidirectional(const Options& options, Resources& resources,
 
 void validate_peer_copy(const Options& options, Resources& resources, int src,
                         int dst, std::size_t bytes) {
-  const bool forward = src == options.src_device;
-  const cudaStream_t stream =
-      forward ? resources.src_stream : resources.dst_stream;
-  const void* destination =
-      forward ? resources.dst_buffer : resources.src_buffer;
-  const unsigned char expected = forward ? 0xa5 : 0x5a;
-
-  GCLAB_CUDA_CHECK(cudaSetDevice(src));
-  GCLAB_CUDA_CHECK(cudaStreamSynchronize(stream));
+  const DirectionResources direction =
+      direction_resources(options, resources, src);
 
   std::vector<unsigned char> host_buffer(bytes);
   GCLAB_CUDA_CHECK(cudaSetDevice(dst));
-  GCLAB_CUDA_CHECK(cudaMemcpy(host_buffer.data(), destination, bytes,
+  GCLAB_CUDA_CHECK(cudaMemcpy(host_buffer.data(), direction.destination, bytes,
                               cudaMemcpyDeviceToHost));
   if (!std::all_of(host_buffer.begin(), host_buffer.end(),
-                   [expected](unsigned char value) {
+                   [expected = direction.expected](unsigned char value) {
                      return value == expected;
                    })) {
     throw std::runtime_error("P2P copy validation failed");

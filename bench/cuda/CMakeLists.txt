@@ -9,4 +9,4 @@ foreach(target
   set_target_properties(${target} PROPERTIES CUDA_SEPARABLE_COMPILATION ON)
 endforeach()
 
-target_link_libraries(stream_overlap PRIVATE CUDA::nvToolsExt)
+target_link_libraries(stream_overlap PRIVATE CUDA::nvtx3)

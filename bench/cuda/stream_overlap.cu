@@ -9,7 +9,7 @@
 #include <vector>
 
 #include <cuda_runtime_api.h>
-#include <nvToolsExt.h>
+#include <nvtx3/nvToolsExt.h>
 
 #include "benchmark_common.h"
 #include "gclab/common/cuda_check.h"

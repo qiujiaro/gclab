@@ -49,3 +49,26 @@ GCLAB_CUDA_IMAGE=gclab-cuda-profiler:cuda12.9 \
 
 The container supplies CUDA user-space libraries; the Linux host supplies the
 kernel driver. Mac Docker can compile but cannot execute CUDA kernels.
+
+## Interactive shell: `scripts/docker_shell.sh`
+
+Run from the GPU host (not inside a container). Uses the profiler image, so
+`nsys` and `ncu` are available; sets `CUDA_BUILD_DIR=build-cuda-gpu`.
+
+```bash
+scripts/docker_shell.sh                                   # interactive bash
+scripts/docker_shell.sh ctest --test-dir build-cuda-gpu   # one command
+```
+
+Override with `GCLAB_CUDA_IMAGE` and `GCLAB_CUDA_BUILD_DIR`. Rebuild after
+pulling new code.
+
+`ncu` fails with "driver resource was unavailable" while the host's DCGM
+service holds the GPU counters. Pause it around the run, and note `ncu` uses
+`--export`, not `--output`:
+
+```bash
+sudo dcgmi profile --pause     # host
+ncu --set basic --export results/m3/report "$CUDA_BUILD_DIR/bench/cuda/stream_overlap" --case serial
+sudo dcgmi profile --resume    # host
+```

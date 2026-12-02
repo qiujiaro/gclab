@@ -8,8 +8,8 @@ int main(int argc, char** argv) {
     return 0;
   }
   std::fputs(
-      "ring_allreduce: M4 skeleton; implement executor correctness before "
-      "adding timing or NCCL comparison\n",
+      "ring_allreduce: finish executor TODOs M4-1/M4-2 before adding the "
+      "allocation, validation, timing, and NCCL comparison driver\n",
       stderr);
   return 2;
 }

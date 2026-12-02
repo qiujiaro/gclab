@@ -8,8 +8,8 @@
 namespace gclab::cuda {
 
 // Central single-process executor. One host thread owns orchestration while
-// work is enqueued on one stream per device. M4 will execute the common
-// RingStep plan and use events for cross-device step dependencies.
+// work is enqueued on one stream per device. The resource and validation
+// skeleton is present; M4-1/M4-2 implement the common RingStep plan.
 class RingAllReduceExecutor {
  public:
   explicit RingAllReduceExecutor(std::vector<int> devices);

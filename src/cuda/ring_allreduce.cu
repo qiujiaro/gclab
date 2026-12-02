@@ -2,30 +2,162 @@
 
 #include <cuda_runtime_api.h>
 
+#include <algorithm>
+#include <string>
 #include <utility>
+#include <vector>
 
 #include "gclab/common/cuda_check.h"
 #include "gclab/common/error.h"
+#include "gclab/common/ring_schedule.h"
+#include "gclab/cuda/p2p_transport.h"
 
 namespace gclab::cuda {
+namespace {
+
+struct BlockRange {
+  std::size_t offset = 0;
+  std::size_t count = 0;
+};
+
+[[maybe_unused]] BlockRange block_for_rank(std::size_t total_count, int nranks,
+                                           int rank) {
+  const auto world = static_cast<std::size_t>(nranks);
+  const auto owner = static_cast<std::size_t>(rank);
+  const std::size_t base = total_count / world;
+  const std::size_t remainder = total_count % world;
+  return {owner * base + std::min(owner, remainder),
+          base + (owner < remainder ? 1 : 0)};
+}
+
+void enable_peer_access(int local_device, int peer_device) {
+  int accessible = 0;
+  GCLAB_CUDA_CHECK(
+      cudaDeviceCanAccessPeer(&accessible, local_device, peer_device));
+  if (accessible == 0) {
+    throw CommError("CUDA P2P access is unavailable from device " +
+                    std::to_string(local_device) + " to device " +
+                    std::to_string(peer_device));
+  }
+
+  GCLAB_CUDA_CHECK(cudaSetDevice(local_device));
+  const cudaError_t status = cudaDeviceEnablePeerAccess(peer_device, 0);
+  if (status == cudaErrorPeerAccessAlreadyEnabled) {
+    (void)cudaGetLastError();
+    return;
+  }
+  GCLAB_CUDA_CHECK(status);
+}
+
+void synchronize_streams(const std::vector<int>& devices,
+                         const std::vector<cudaStream_t>& streams) {
+  for (std::size_t rank = 0; rank < devices.size(); ++rank) {
+    GCLAB_CUDA_CHECK(cudaSetDevice(devices[rank]));
+    GCLAB_CUDA_CHECK(cudaStreamSynchronize(streams[rank]));
+  }
+}
+
+class ScratchBuffers {
+ public:
+  ScratchBuffers(const std::vector<int>& devices, std::size_t elements)
+      : devices_(devices), pointers_(devices.size(), nullptr) {
+    try {
+      for (std::size_t rank = 0; rank < devices_.size(); ++rank) {
+        GCLAB_CUDA_CHECK(cudaSetDevice(devices_[rank]));
+        GCLAB_CUDA_CHECK(cudaMalloc(&pointers_[rank], elements * sizeof(float)));
+      }
+    } catch (...) {
+      release();
+      throw;
+    }
+  }
+
+  ~ScratchBuffers() { release(); }
+
+  ScratchBuffers(const ScratchBuffers&) = delete;
+  ScratchBuffers& operator=(const ScratchBuffers&) = delete;
+
+  float* at(std::size_t rank) const { return pointers_[rank]; }
+
+ private:
+  void release() noexcept {
+    for (std::size_t rank = 0; rank < pointers_.size(); ++rank) {
+      if (pointers_[rank] == nullptr) continue;
+      (void)cudaSetDevice(devices_[rank]);
+      (void)cudaFree(pointers_[rank]);
+      pointers_[rank] = nullptr;
+    }
+  }
+
+  std::vector<int> devices_;
+  std::vector<float*> pointers_;
+};
+
+void run_reduce_scatter(
+    const std::vector<int>& devices,
+    const std::vector<cudaStream_t>& streams,
+    const std::vector<float*>& receive_buffers, std::size_t count, ReduceOp op,
+    ScratchBuffers& scratch, std::vector<P2PTransport>& transports,
+    const std::vector<std::vector<RingStep>>& schedules) {
+  // TODO(M4-1): Implement correctness-first ReduceScatter.
+  //
+  // For every Ring step:
+  //   1. Read each rank's RingStep from schedules.
+  //   2. Derive the incoming range from plan.recv_block.
+  //   3. Copy the block from plan.recv_peer into this rank's scratch buffer.
+  //   4. Synchronize all streams.
+  //   5. Reduce scratch into this rank's receive buffer.
+  //   6. Synchronize all streams before the next step.
+  //
+  // TODO(M4-3): After correctness tests pass, replace the step barriers with
+  // CUDA events.
+  (void)devices;
+  (void)streams;
+  (void)receive_buffers;
+  (void)count;
+  (void)op;
+  (void)scratch;
+  (void)transports;
+  (void)schedules;
+  throw NotImplemented("CUDA Ring ReduceScatter (M4-1)");
+}
+
+void run_all_gather(
+    const std::vector<int>& devices,
+    const std::vector<cudaStream_t>& streams,
+    const std::vector<float*>& receive_buffers, std::size_t count,
+    std::vector<P2PTransport>& transports,
+    const std::vector<std::vector<RingStep>>& schedules) {
+  // TODO(M4-2): Implement correctness-first AllGather.
+  //
+  // The AllGather schedule begins at index nranks - 1. For every Ring step:
+  //   1. Read each rank's RingStep and derive plan.recv_block's range.
+  //   2. Copy that block from plan.recv_peer directly into the same offset in
+  //      this rank's receive buffer.
+  //   3. Synchronize all streams before forwarding the block in the next step.
+  //
+  // TODO(M4-3): After correctness tests pass, replace the step barriers with
+  // CUDA events.
+  (void)devices;
+  (void)streams;
+  (void)receive_buffers;
+  (void)count;
+  (void)transports;
+  (void)schedules;
+  throw NotImplemented("CUDA Ring AllGather (M4-2)");
+}
+
+}  // namespace
 
 RingAllReduceExecutor::RingAllReduceExecutor(std::vector<int> devices)
     : devices_(std::move(devices)) {
   if (devices_.empty()) throw CommError("RingAllReduceExecutor needs devices");
   streams_.reserve(devices_.size());
-  try {
-    for (int device : devices_) {
-      GCLAB_CUDA_CHECK(cudaSetDevice(device));
-      cudaStream_t stream = nullptr;
-      GCLAB_CUDA_CHECK(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
-      streams_.push_back(stream);
-    }
-  } catch (...) {
-    for (std::size_t index = 0; index < streams_.size(); ++index) {
-      (void)cudaSetDevice(devices_[index]);
-      (void)cudaStreamDestroy(streams_[index]);
-    }
-    throw;
+  for (int device : devices_) {
+    GCLAB_CUDA_CHECK(cudaSetDevice(device));
+    cudaStream_t stream = nullptr;
+    GCLAB_CUDA_CHECK(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
+    streams_.push_back(stream);
   }
 }
 
@@ -39,18 +171,58 @@ RingAllReduceExecutor::~RingAllReduceExecutor() {
 void RingAllReduceExecutor::run(
     const std::vector<const float*>& send_buffers,
     const std::vector<float*>& receive_buffers, std::size_t count, ReduceOp op) {
-  (void)send_buffers;
-  (void)receive_buffers;
-  (void)count;
-  (void)op;
-  // M4 implementation order:
-  // 1. validate buffers and enable P2P in both directions;
-  // 2. seed per-device working buffers;
-  // 3. execute make_ring_allreduce_schedule() ReduceScatter steps;
-  // 4. reduce received chunks with launch_reduce_float();
-  // 5. execute AllGather steps;
-  // 6. use per-step CUDA events for dependencies, with one final sync only.
-  throw NotImplemented("CUDA ring AllReduce executor (M4)");
+  const std::size_t world = devices_.size();
+  if (send_buffers.size() != world || receive_buffers.size() != world) {
+    throw CommError("RingAllReduceExecutor needs one send and receive buffer "
+                    "per device");
+  }
+  if (count == 0) return;
+
+  for (std::size_t rank = 0; rank < world; ++rank) {
+    if (send_buffers[rank] == nullptr || receive_buffers[rank] == nullptr) {
+      throw CommError("RingAllReduceExecutor received a null non-empty buffer");
+    }
+  }
+
+  // Each rank pulls from its left neighbor, so it needs access to that peer.
+  if (world > 1) {
+    for (std::size_t rank = 0; rank < world; ++rank) {
+      const std::size_t left = (rank + world - 1) % world;
+      enable_peer_access(devices_[rank], devices_[left]);
+    }
+  }
+
+  const std::size_t bytes = count * sizeof(float);
+  for (std::size_t rank = 0; rank < world; ++rank) {
+    GCLAB_CUDA_CHECK(cudaSetDevice(devices_[rank]));
+    if (send_buffers[rank] != receive_buffers[rank]) {
+      GCLAB_CUDA_CHECK(cudaMemcpyAsync(receive_buffers[rank], send_buffers[rank],
+                                       bytes, cudaMemcpyDeviceToDevice,
+                                       streams_[rank]));
+    }
+  }
+  synchronize_streams(devices_, streams_);
+  if (world == 1) return;
+
+  const int nranks = static_cast<int>(world);
+  const std::size_t max_block_count =
+      count / world + (count % world != 0 ? 1 : 0);
+  ScratchBuffers scratch(devices_, max_block_count);
+
+  std::vector<P2PTransport> transports;
+  std::vector<std::vector<RingStep>> schedules;
+  transports.reserve(world);
+  schedules.reserve(world);
+  for (std::size_t rank = 0; rank < world; ++rank) {
+    transports.emplace_back(devices_, static_cast<int>(rank), streams_[rank]);
+    schedules.push_back(
+        make_ring_allreduce_schedule(nranks, static_cast<int>(rank)));
+  }
+
+  run_reduce_scatter(devices_, streams_, receive_buffers, count, op, scratch,
+                     transports, schedules);
+  run_all_gather(devices_, streams_, receive_buffers, count, transports,
+                 schedules);
 }
 
 }  // namespace gclab::cuda

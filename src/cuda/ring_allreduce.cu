@@ -12,6 +12,8 @@
 #include "gclab/common/ring_schedule.h"
 #include "gclab/cuda/p2p_transport.h"
 
+#include "gclab/common/ring_schedule.h"
+
 namespace gclab::cuda {
 namespace {
 
@@ -20,7 +22,7 @@ struct BlockRange {
   std::size_t count = 0;
 };
 
-[[maybe_unused]] BlockRange block_for_rank(std::size_t total_count, int nranks,
+BlockRange block_for_rank(std::size_t total_count, int nranks,
                                            int rank) {
   const auto world = static_cast<std::size_t>(nranks);
   const auto owner = static_cast<std::size_t>(rank);
@@ -98,28 +100,60 @@ void run_reduce_scatter(
     const std::vector<cudaStream_t>& streams,
     const std::vector<float*>& receive_buffers, std::size_t count, ReduceOp op,
     ScratchBuffers& scratch, std::vector<P2PTransport>& transports,
-    const std::vector<std::vector<RingStep>>& schedules) {
-  // TODO(M4-1): Implement correctness-first ReduceScatter.
-  //
-  // For every Ring step:
-  //   1. Read each rank's RingStep from schedules.
-  //   2. Derive the incoming range from plan.recv_block.
-  //   3. Copy the block from plan.recv_peer into this rank's scratch buffer.
-  //   4. Synchronize all streams.
-  //   5. Reduce scratch into this rank's receive buffer.
-  //   6. Synchronize all streams before the next step.
-  //
-  // TODO(M4-3): After correctness tests pass, replace the step barriers with
-  // CUDA events.
-  (void)devices;
-  (void)streams;
-  (void)receive_buffers;
-  (void)count;
-  (void)op;
-  (void)scratch;
-  (void)transports;
-  (void)schedules;
-  throw NotImplemented("CUDA Ring ReduceScatter (M4-1)");
+    const std::vector<std::vector<RingStep>>& schedules)
+    {
+  const int nranks = static_cast<int>(devices.size());
+
+  for (int step = 0; step < nranks - 1; ++step) {
+    const std::size_t schedule_index =
+        static_cast<std::size_t>(step);
+    
+    // Phase 1: every rank pulls its incoming block into local scratch.
+    for (int rank = 0; rank < nranks; ++rank) {
+      const std::size_t local = static_cast<std::size_t>(rank);
+
+      
+      const RingStep& plan =
+          schedules[local][schedule_index];
+
+      const BlockRange block =
+          block_for_rank(count, nranks, plan.recv_block);
+
+      const std::size_t peer =
+          static_cast<std::size_t>(plan.recv_peer);
+
+      transports[local].copy_from_peer_async(
+          scratch.at(local),
+          plan.recv_peer,
+          receive_buffers[peer] + block.offset,
+          block.count * sizeof(float));
+    }
+
+    // Ensure every peer read finishes before any source block is modified.
+    synchronize_streams(devices, streams);
+
+    // Phase 2: reduce each received block into the local working buffer.
+    for (int rank = 0; rank < nranks; ++rank) {
+      const std::size_t schedule_index =
+        static_cast<std::size_t>(step);
+      const RingStep& plan =schedules[local][schedule_index];
+
+      const BlockRange block =
+          block_for_rank(count, nranks, plan.recv_block);
+
+      GCLAB_CUDA_CHECK(cudaSetDevice(devices[local]));
+
+      launch_reduce_float(
+          receive_buffers[local] + block.offset,
+          scratch.at(local),
+          block.count,
+          op,
+          streams[local]);
+    }
+
+    // The next step may forward the block reduced in this step.
+    synchronize_streams(devices, streams);
+  }
 }
 
 void run_all_gather(
@@ -127,37 +161,35 @@ void run_all_gather(
     const std::vector<cudaStream_t>& streams,
     const std::vector<float*>& receive_buffers, std::size_t count,
     std::vector<P2PTransport>& transports,
-    const std::vector<std::vector<RingStep>>& schedules) {
-  // TODO(M4-2): Implement correctness-first AllGather.
-  //
-  // The AllGather schedule begins at index nranks - 1. For every Ring step:
-  //   1. Read each rank's RingStep and derive plan.recv_block's range.
-  //   2. Copy that block from plan.recv_peer directly into the same offset in
-  //      this rank's receive buffer.
-  //   3. Synchronize all streams before forwarding the block in the next step.
-  //
-  // TODO(M4-3): After correctness tests pass, replace the step barriers with
-  // CUDA events.
-  (void)devices;
-  (void)streams;
-  (void)receive_buffers;
-  (void)count;
-  (void)transports;
-  (void)schedules;
-  throw NotImplemented("CUDA Ring AllGather (M4-2)");
-}
+    const std::vector<std::vector<RingStep>>& schedules) 
+    {
+  const int nranks = static_cast<int>(devices.size());
 
-}  // namespace
+  for (int step = 0; step < nranks - 1; ++step) {
+    const std::size_t schedule_index =
+        static_cast<std::size_t>(nranks - 1 + step);
 
-RingAllReduceExecutor::RingAllReduceExecutor(std::vector<int> devices)
-    : devices_(std::move(devices)) {
-  if (devices_.empty()) throw CommError("RingAllReduceExecutor needs devices");
-  streams_.reserve(devices_.size());
-  for (int device : devices_) {
-    GCLAB_CUDA_CHECK(cudaSetDevice(device));
-    cudaStream_t stream = nullptr;
-    GCLAB_CUDA_CHECK(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
-    streams_.push_back(stream);
+    for (int rank = 0; rank < nranks; ++rank) {
+      const std::size_t local = static_cast<std::size_t>(rank);
+
+      const RingStep& plan =
+          schedules[local][schedule_index];
+
+      const BlockRange block =
+          block_for_rank(count, nranks, plan.recv_block);
+
+      const std::size_t peer =
+          static_cast<std::size_t>(plan.recv_peer);
+
+      transports[local].copy_from_peer_async(
+          receive_buffers[local] + block.offset,
+          plan.recv_peer,
+          receive_buffers[peer] + block.offset,
+          block.count * sizeof(float));
+    }
+
+    // The block received in this step may be forwarded in the next step.
+    synchronize_streams(devices, streams);
   }
 }
 
@@ -219,7 +251,8 @@ void RingAllReduceExecutor::run(
         make_ring_allreduce_schedule(nranks, static_cast<int>(rank)));
   }
 
-  run_reduce_scatter(devices_, streams_, receive_buffers, count, op, scratch,
+  run_reduce_scatter(devices_, streams_, receive_buffers, count, 
+    , scratch,
                      transports, schedules);
   run_all_gather(devices_, streams_, receive_buffers, count, transports,
                  schedules);

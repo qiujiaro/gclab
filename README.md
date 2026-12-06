@@ -24,7 +24,7 @@ planner prediction, M10–M11) or `MEASURED` (hardware).
 | M4 | CUDA P2P transport, reduction kernel, ring AllReduce, NCCL comparison | scaffolded |
 | M5 | NCCL internals: initialization, topology, channels, algorithms/protocols, transports | planned |
 | M6 | Benchmark framework: NCCL harness, matrix runner, result schema, plots, regression gate | planned |
-| M7 | PyTorch distributed: DDP, bucketing, communication hooks, tensor parallelism | planned |
+| M7 | PyTorch distributed: DDP, bucketing, communication hooks, tensor parallelism | in progress; T24 complete |
 | M8 | Debugging, reliability, timeouts, and failure injection | planned |
 | M9 | Advanced optimization project | planned |
 | M7-TP | Transformer tensor parallelism: column/row linear, TP attention/FFN, sequence parallelism, tests vs unsharded reference | proposed |

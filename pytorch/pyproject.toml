@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gclab-torch"
+version = "0.1.0"
+description = "PyTorch distributed experiments for gclab"
+requires-python = ">=3.12"
+dependencies = ["torch==2.15.0"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["gclab_torch*"]

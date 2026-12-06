@@ -1,0 +1,4 @@
+# Version pinned with the source-reading reference in docs/ROADMAP.md.
+# The macOS wheel is CPU/MPS-only. Linux GPU environments use their
+# session-specific CUDA wheel instead of this file.
+torch==2.15.0

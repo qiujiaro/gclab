@@ -3,6 +3,7 @@ third_party/
 results/**/*.nsys-rep
 .venv/
 __pycache__/
+*.egg-info/
 *.pyc
 .DS_Store
 compile_commands.json

@@ -49,6 +49,25 @@ if(Python3_Interpreter_FOUND)
   set_tests_properties(test_m3_analysis PROPERTIES
     TIMEOUT 30
     LABELS "cpu_only;module3")
+
+  execute_process(
+    COMMAND ${Python3_EXECUTABLE}
+            -c "import torch; assert torch.distributed.is_available()"
+    RESULT_VARIABLE GCLAB_TORCH_IMPORT_RESULT
+    OUTPUT_QUIET
+    ERROR_QUIET)
+  if(GCLAB_TORCH_IMPORT_RESULT EQUAL 0)
+    add_test(
+      NAME test_torch_distributed
+      COMMAND ${Python3_EXECUTABLE} -m unittest discover
+              -s ${CMAKE_SOURCE_DIR}/pytorch/tests
+              -p test_*.py
+              -v)
+    set_tests_properties(test_torch_distributed PROPERTIES
+      TIMEOUT 120
+      LABELS "cpu_only;torch_cpu;module7"
+      ENVIRONMENT "PYTHONPATH=${CMAKE_SOURCE_DIR}/pytorch")
+  endif()
 endif()
 
 if(GCLAB_ENABLE_CUDA)

@@ -17,15 +17,17 @@
 
 ## T25: tensor-parallel linear layers
 
-- [ ] Define copy/reduce conjugate autograd functions (`f` and `g`).
-- [ ] Implement `ColumnParallelLinear` with optional gathered output.
-- [ ] Implement `RowParallelLinear` with optional already-sharded input.
-- [ ] Add weight and bias shard/load helpers.
-- [ ] Reject incompatible global/local dimensions with explicit errors.
-- [ ] Compare forward results with an unsharded `nn.Linear` for TP 1/2/4.
-- [ ] Compare input, weight, and bias gradients with the unsharded reference.
-- [ ] Test odd batch and sequence dimensions.
-- [ ] Verify traced collective payloads against hand-derived byte counts.
+- [x] Add the T25 API, algorithm, validation, and acceptance-test skeleton.
+- [x] Define copy/reduce conjugate autograd functions (`f` and `g`).
+- [x] Define last-dimension gather/scatter conjugate autograd functions.
+- [x] Implement `ColumnParallelLinear` with optional gathered output.
+- [x] Implement `RowParallelLinear` with optional already-sharded input.
+- [x] Add weight and bias shard/load helpers.
+- [x] Reject incompatible global/local dimensions with explicit errors.
+- [x] Compare forward results with an unsharded `nn.Linear` for TP 1/2/4.
+- [x] Compare input, weight, and bias gradients with the unsharded reference.
+- [x] Test odd batch and sequence dimensions.
+- [x] Verify traced collective payloads against hand-derived byte counts.
 
 ## T26: Transformer TP block
 

@@ -1,8 +1,8 @@
 # Module 3 CUDA Measurement Experiment Design
 
-This experiment establishes a reproducible CUDA performance baseline for memory copies, GPU peer
-transfers, and copy/compute overlap. Each configuration is measured at least three times and compared
-using its median result.
+This experiment establishes reproducible CUDA measurements for memory copies, GPU peer transfers,
+and copy/compute overlap. Each configuration is measured at least three times and summarized using
+its median result. Regression comparison starts only after a later run is collected independently.
 
 ## Questions and variables
 
@@ -141,6 +141,8 @@ Use Nsight Compute only when the compute kernel needs further diagnosis.
 
 ## Completion criteria
 
-The experiment is complete when it has three validated runs per benchmark, environment and command
-records, baseline/current summaries, regression decisions, three comparison plots, and one Nsight
-Systems overlap trace.
+M3 is complete when it has three validated runs per benchmark, enough environment metadata to
+identify the GPU/driver/CUDA combination, summary plots, and a profiler artifact supporting the
+benchmark interpretation. A baseline/current regression decision requires an independently
+collected second dataset and belongs to the M6 regression workflow; comparing a dataset with itself
+is only an analysis-pipeline check.

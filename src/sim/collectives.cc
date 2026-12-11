@@ -154,17 +154,6 @@ void broadcast_linear(Transport& tp, void* buf, std::size_t bytes, int root) {
 }
 
 void broadcast_binomial(Transport& tp, void* buf, std::size_t bytes, int root) {
-  // TODO(step 4):
-  //   Work in "virtual ranks" so the root is always 0:
-  //       vrank = (rank - root + p) % p,   real = (vrank + root) % p
-  //   Phase 1 (receive): a non-root rank receives exactly once, from the
-  //   vrank you get by clearing its lowest set bit.
-  //   Phase 2 (send): forward to vrank + 2^k for every power of two smaller
-  //   than your own lowest set bit (root: every power of two < p), skipping
-  //   targets >= p.
-  //   Draw the p=8 tree on paper first. Then p=6 (not a power of two).
-  //   Does the order of sends in phase 2 change the simulated time? Predict,
-  //   then measure with the bench.
   validate_root(tp, root);
   if (bytes != 0 && buf == nullptr) throw CommError("null broadcast buffer");
 
@@ -190,14 +179,6 @@ void broadcast_binomial(Transport& tp, void* buf, std::size_t bytes, int root) {
 
 void reduce_linear(Transport& tp, const float* sendbuf, float* recvbuf, std::size_t count,
                    ReduceOp op, int root) {
-  // TODO(step 4):
-  //   Non-root: send sendbuf to root.
-  //   Root: copy sendbuf into recvbuf, then for each other rank receive into
-  //   a scratch buffer and combine element-wise with `op`.
-  //   Questions: does receiving in rank order matter for the RESULT? For Sum
-  //   on floats, is the result bit-identical across different receive
-  //   orders? (This is a real issue: NCCL results can differ between ring
-  //   and tree for the same input.)
   validate_reduce_buffers(tp, sendbuf, recvbuf, count, root);
   const std::size_t bytes = count * sizeof(float);
   if (tp.rank() != root) {

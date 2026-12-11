@@ -1,5 +1,8 @@
 # CUDA M3 baseline comparison
 
+> Pipeline check only: baseline and current are the same files. This is not a
+> regression result.
+
 ## Environment
 
 | Dataset | GPU | Driver | CUDA | Input files |

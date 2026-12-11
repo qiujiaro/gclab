@@ -18,9 +18,9 @@ planner prediction, M10–M11) or `MEASURED` (hardware).
 
 | Module | Topic | State |
 |---|---|---|
-| M1 | Rank runtime, Transport, α-β model, Broadcast/Reduce | in progress |
+| M1 | Rank runtime, Transport, α-β model, Broadcast/Reduce | complete |
 | M2 | Ring/Tree AllReduce, AllGather, ReduceScatter, chunk pipelining, topology simulation, algbw/busbw | complete |
-| M3 | CUDA fundamentals: memory transfers, P2P, streams/events, topology probing | implemented; GPU validation pending |
+| M3 | CUDA fundamentals: memory transfers, P2P, streams/events, topology probing | complete; validated on 2×L40S |
 | M4 | CUDA P2P transport, reduction kernel, ring AllReduce, NCCL comparison | scaffolded |
 | M5 | NCCL internals: initialization, topology, channels, algorithms/protocols, transports | planned |
 | M6 | Benchmark framework: NCCL harness, matrix runner, result schema, plots, regression gate | planned |
@@ -34,7 +34,8 @@ planner prediction, M10–M11) or `MEASURED` (hardware).
 See [docs/ROADMAP.md](docs/ROADMAP.md) for dependencies, implementation tasks, experiments, and
 completion gates for every module.
 
-No hardware results yet.
+M3 includes labelled `MEASURED` results from two NVIDIA L40S GPUs. Other GPU
+modules do not yet have hardware results.
 
 ## Quick start (CPU only)
 

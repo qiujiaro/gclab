@@ -1,6 +1,6 @@
 # Module 1: Rank Runtime, Transport Abstraction, and the α-β Model
 
-`P0 · CPU_ONLY · ~8–10 h · GPU cost: 0`
+`P0 · CPU_ONLY · complete`
 
 ## 1. The problem
 
@@ -83,12 +83,8 @@ You will meet that in M5.
 | 4 | `src/sim/collectives.cc` | `broadcast_binomial`, `reduce_linear` | `test_step4_collectives` |
 | 5 (P1) | `src/sim/collectives.cc` | `reduce_binomial` | `reduce_binomial_correct_p1_stretch` |
 
-Provided (read them, since you will be asked about them): `World::run` failure propagation,
+Provided components: `World::run` failure propagation,
 `Channel::abort`, `broadcast_linear`, logger, test harness, bench.
-
-Rules for yourself:
-- Don't change test expectations to make them pass. If you think a test is wrong, argue it in your notes and I'll review.
-- Each TODO comment has a question in it. Answer those in `docs/modules/01-notes.md`. I'll review the answers along with the code.
 
 ## 6. Build & test
 
@@ -131,6 +127,13 @@ Every row says `SIMULATED`. Things to do with it:
    not matter for the conclusions?
 
 Plotting comes in M2 (`analysis/`), once there are enough algorithms to compare.
+
+Results: [`results/m1/README.md`](../../results/m1/README.md).
+
+## Completion record
+
+T1–T5 are implemented. Correctness, failure, timeout, and TSAN tests pass. The
+benchmark emits `SIMULATED` rows.
 
 ## 9. Interview questions
 

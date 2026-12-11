@@ -1,6 +1,6 @@
 # Module 3: CUDA Fundamentals and Measurement
 
-`P0 · GPU_COMPILE → SINGLE_GPU/MULTI_GPU · implemented; regression baseline in progress`
+`P0 · GPU_COMPILE → SINGLE_GPU/MULTI_GPU · complete; validated on 2×L40S`
 
 ## Goal
 
@@ -37,6 +37,9 @@ P2P behavior require a real NVIDIA GPU.
 See [Module 3 CUDA Measurement Experiment Design](03-cuda-experiment-design.md) for the controlled
 variables, measurement matrix, collection procedure, baseline policy, statistical analysis, and
 profiler validation used for hardware runs.
+
+Results: [`results/m3/README.md`](../../results/m3/README.md). The existing
+self-comparison validates the pipeline, not performance regression.
 
 On Apple Silicon, build and run the pinned x86_64 toolchain through Docker Desktop:
 

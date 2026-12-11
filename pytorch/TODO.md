@@ -31,11 +31,12 @@
 
 ## T26: Transformer TP block
 
-- [ ] Implement column/row-parallel SwiGLU FFN.
-- [ ] Implement head-sharded QKV attention and row-parallel output projection.
-- [ ] Validate hidden, FFN, head, and local tensor divisibility/layout.
-- [ ] Compare forward and backward with an unsharded reference block.
-- [ ] Add a small TP correctness/latency benchmark.
+- [x] Add the T26 module, reference block, acceptance-test, and benchmark skeleton.
+- [x] Implement column/row-parallel SwiGLU FFN.
+- [x] Implement head-sharded QKV attention and row-parallel output projection.
+- [x] Validate hidden, FFN, head, and local tensor divisibility/layout.
+- [x] Compare forward and backward with an unsharded reference block.
+- [x] Add a small TP correctness/latency benchmark.
 
 ## Later M7 work
 
